@@ -60,7 +60,7 @@ def test_nameplate_3mf_project_structure(mat):
     assert [p["name"] for p in data["plates"]] == EXPECTED_PLATES
     assert [p["id"] for p in data["plates"]] == [1, 2, 3, 4, 5]
     assert len(data["objects"]) == 8
-    assert sum(len(o["parts"]) for o in data["objects"].values()) == 20
+    assert sum(len(o["parts"]) for o in data["objects"].values()) == 18
     assert data["assemble_count"] == 16  # 8 objects x (object + volume)
 
     by_id = data["objects"]
@@ -83,6 +83,8 @@ def test_nameplate_3mf_project_structure(mat):
             # One PLA carrier (extruder 2) plus main-material letters (1).
             assert extruders == {"1", "2"}
             assert sum(1 for p in obj["parts"] if p["extruder"] == "2") == 1
+            letters = [p for p in obj["parts"] if p["extruder"] == "1"]
+            assert len(letters) == (3 if obj["name"] == "title_letters" else 2)
         else:
             assert extruders == {"1"}
 

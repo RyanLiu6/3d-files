@@ -122,6 +122,15 @@ def main() -> int:
             for s in solids
         )
         check(ok, f"{key} letters: {len(solids)} valid pieces, all in z 0..{params.LETTER_T}")
+    bridges = nameplate.letter_bridges()
+    check(
+        len(bridges["title"]) == 0 and len(bridges["name"]) == 1,
+        f"hidden letter bridges: title {len(bridges['title'])}, name {len(bridges['name'])} (起 joined)",
+    )
+    check(
+        len(parts["letters_print"]["name"].solids()) == 2,
+        "name letters: 2 solids (白 + single bridged 起)",
+    )
 
     # ---- exported STLs + FDM printability per material ----
     bed_min = {
@@ -219,7 +228,7 @@ def main() -> int:
             f"[{mat}] STEP files exported (plate_seated, plug_hub, nameplate_assembled)",
         )
 
-        # ---- 3MF: Bambu Studio project, 5 plates, 8 objects / 20 parts ----
+        # ---- 3MF: Bambu Studio project, 5 plates, 8 objects / 18 parts ----
         p3 = folder / "nameplate_print.3mf"
         check(p3.exists(), f"[{mat}] nameplate_print.3mf exists")
         if p3.exists():
@@ -237,13 +246,13 @@ def main() -> int:
             check(
                 got_names == expected_names * 2
                 and len(objs) == 8
-                and len(all_parts) == 20,
-                f"[{mat}] 3MF project: 8 objects / 20 parts (4 separate plates + "
+                and len(all_parts) == 18,
+                f"[{mat}] 3MF project: 8 objects / 18 parts (4 separate plates + "
                 f"all-parts plate copies); objects {got_names}",
             )
             ok, nmesh, nitem, err = lib3mf_read(p3)
             check(
-                ok and nitem == 8 and nmesh == 20,
+                ok and nitem == 8 and nmesh == 18,
                 f"[{mat}] 3MF reads in lib3mf (non-strict): {nmesh} meshes, {nitem} items"
                 + (f" ({err})" if err else ""),
             )
@@ -546,6 +555,8 @@ def main() -> int:
                     )
                     for i in (1, 2, 3):
                         ob_name = f"{key}_{i}"
+                        if (pi, ob_name) not in checked_parts:
+                            continue
                         l_bb = checked_parts[(pi, ob_name)]["bbox"]
                         check(
                             abs(l_bb[0][2] - params.BACKER_T) < 0.02

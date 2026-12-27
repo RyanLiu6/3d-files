@@ -35,6 +35,12 @@ TITLE_TRACK = 1.8  # ink-to-ink gap between glyphs, mm (fits 60 mm plate)
 NAME_TRACK = 3.0
 ROW_GAP = 3.0  # gap between title ink bottom and name ink top, mm
 MIN_COUNTER_D = 0.6  # keep 暴/星 counters (0.65+ mm at 15 mm title); smaller holes are filled
+# Disconnected glyph islands closer than this are joined on the bottom layers
+# only. Keeps 起 (走 + 己, 0.516 mm apart) one physical piece without changing
+# the visible top-face glyph.
+LETTER_BRIDGE_MAX_GAP = 0.8
+LETTER_BRIDGE_WIDTH = 0.9
+LETTER_BRIDGE_T = 0.4  # bottom 2 layers; sits flush in the 0.4 mm pocket
 
 # --------------------------------------------------------------- plate ----
 PLATE_W = 60.0
