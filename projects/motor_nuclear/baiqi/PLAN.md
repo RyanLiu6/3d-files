@@ -1,7 +1,7 @@
 # Motor Nuclear Baiqi — Nameplate Test Plug & Ratcheted Wing Support Plan
 
 Status: **V1 nameplate — cleaned pockets + 5-plate 3MF with an all-parts plate**
-(`projects/motor_nuclear/baiqi/nameplate/`, 480/480 checks;
+(`projects/motor_nuclear/baiqi/nameplate/`, 467/467 checks;
 Bambu Studio CLI sliced both PETG & ABS, all 5 plates).
 Wing-top attach still locked to clip/fork around the stock barrel (v7).
 Repository layout (2026-12-27): generic helpers moved to `src/printkit/`;
@@ -24,27 +24,49 @@ Date: 2026-12-27
    pockets are now 3 solid rough silhouettes (0 interior islands; previously
    10, eight sub-nozzle slivers 0.004–0.37 mm and two ~0.8 mm posts). Name
    keeps its two large `白` counters (2.68 / 2.85 × 7.68 mm). Title pocket
-   area 389.4 → **391.6 mm²**; name unchanged 289.7 mm²; clearances unchanged
-   (min gap 0.298 / 0.299 mm).
+   area **506.1 mm²** (ink 359.8 mm²); name unchanged 289.7 mm² (ink
+   213.7 mm²); clearances unchanged (min gap 0.298 / 0.299 mm). Pockets stay
+   ≥1.79 mm inside the rim panel.
 2. **Fifth plate in each 3MF:** `All parts (one plate)` duplicates all four
    objects (plate, title letters + carrier, name letters + carrier, hub) on
    one 256 mm bed. Plates 1–4 stay unchanged as separate plates. Print
    **either** plates 1–4 **or** plate 5, not both in one job.
    - Combined layout: compact 2×2 (plate + title top; name + hub bottom),
-     `ALL_PLATE_GAP = 14 mm` between footprints; min footprint gap 14.0 mm;
-     object + brim min bed margin checked; prime tower at (175, 205) clear.
+     `ALL_PLATE_GAP = 18 mm` between footprints (brim clearance); min footprint
+     gap 18.0 mm; object + brim spacing/bed margin checked; prime tower at
+     (175, 205) clear.
    - Bambu objects belong to one plate, so plate 5 uses **duplicate object
      ids/parts/files** with unique UUID seeds (same display names). Project
-     now has **5 plates, 8 objects / 20 parts**; 3MF grid is 3×2
+     now has **5 plates, 8 objects / 18 parts**; 3MF grid is 3×2
      (origins (0,0), (307.2,0), (614.4,0), (0,−307.2), (307.2,−307.2));
      `wipe_tower_x/y` extended to 5 entries in both profiles.
-   - `lib3mf` read: 8 items / 20 meshes. CLI `--slice 0` both PETG & ABS:
+   - `lib3mf` read: 8 items / 18 meshes. CLI `--slice 0` both PETG & ABS:
      exit 0 Success, all 5 plates sliced, no conflicts/warnings; plate 5 lists
      all four objects and both filaments; bed 70/90 °C.
-3. **Checks/docs:** `checks.py` **480/480** (pocket island cleanup, 5-plate
-   origins, 8 objects/20 parts, duplicate object UUID uniqueness via
-   lib3mf/pick masks, combined plate footprint gap + brim/bed margin + tower
-   clearance); `preview_plates.png` now a 5-plate grid.
+3. **Title counters preserved:** the first V1 slice showed `暴` and `星` with
+   filled counters because `MIN_COUNTER_D = 1.1 mm` exceeded every title
+   counter (0.57–1.07 mm at 13 mm). Title glyph height 13 → **15 mm**, track
+   2.4 → **1.8 mm**, row gap 4.2 → **3.0 mm**, and `MIN_COUNTER_D` → **0.6
+   mm**. `天暴星` now keeps all **7 counters** (0.65–1.24 mm) with W6 bold
+   strokes (opening-loss at 0.8 mm: 0.08 mm²); title ink block 52.4 × 15.0
+   mm, carrier 58.4 × 21.0 mm. `白起` is unchanged at 15 mm with its 2
+   counters (3.28 / 3.45 mm).
+4. **Brims actually slice:** global `brim_type` changed `auto_brim` →
+   `outer_only` so per-object brims apply to plate/title/name as well as hub.
+   `ALL_PLATE_GAP` increased 14 → **18 mm** for ≥2 mm brim-to-brim clearance.
+5. **`起` hidden bridge:** name letters are now **2 solids** (`白` + one
+   piece `起`). The two `起` islands (`走` + `己`, 0.516 mm apart) are joined
+   by a **0.9 mm wide × 0.4 mm thick bridge on the bottom two layers**,
+   contained in the merged pocket (zero plate interference); top-face gap is
+   unchanged. Pockets updated to include the bridge footprint. 3MF now has
+   **8 objects / 18 parts** (name object 3 parts: `name_1`, `name_2`,
+   `name_carrier`).
+6. **Checks/docs:** `checks.py` **467/467** (pocket island cleanup, title
+   counter preservation, 起 bridge/piece count, 5-plate origins, 8 objects/18
+   parts, duplicate object UUID uniqueness via lib3mf/pick masks, combined
+   plate footprint gap + brim spacing/bed margin + tower clearance);
+   committed STLs/tests assert title genus 7 / name genus 2 and 2 name
+   letter solids so missing counters or a lost 起 bridge fail CI.
 
 ## Prototype revision notes (kept for history) — after first PETG print
 
@@ -80,9 +102,9 @@ Implemented in V1:
   title 53.1 × 19.0 mm, name 39.3 × 21.0 mm. Letters print on top at
   z 0.4–1.6 mm; carriers are sacrificial (peel after painting).
   New STLs `title_carrier.stl`, `name_carrier.stl`.
-- **3MF V1**: still 4 plates on the X2D bed, now **4 objects / 10 parts**:
+- **3MF V1**: still 4 plates on the X2D bed, now **4 objects / 9 parts**:
   plate / `title_letters` (parts `title_1..3` + `title_carrier`) /
-  `name_letters` (parts `name_1..3` + `name_carrier`) / `plug_hub`. Grouping
+  `name_letters` (parts `name_1..2` + `name_carrier`) / `plug_hub`. Grouping
   the carrier and letters as parts of one object is required: separate
   touching objects triggered Bambu's "gcode path conflicts between
   title_carrier and title_3" check during headless slicing.
@@ -209,7 +231,7 @@ Studio project 3MF (`dist/<PLA|ABS>/nameplate_print.3mf`).
 - **4 plates** in Bambu's PartPlate grid (2×2 on the 256 mm bed; stride
   307.2 mm, origins (0,0)/(307.2,0)/(0,−307.2)/(307.2,−307.2)):
   `Plate base` → `plate`; `Title letters` → `title_1..3`; `Name letters` →
-  `name_1..3`; `Plug hub` → `plug_hub`. 8 separate objects, each centred on
+  `name_1..2`; `Plug hub` → `plug_hub`. 8 separate objects, each centred on
   its plate in print orientation.
 - **Bambu project package**: production-extension object files
   (`3D/Objects/object_*.model` with required `<build/>`), `Metadata/
@@ -240,14 +262,14 @@ base and letters can be painted independently (not etched into the plate).
 - **Plate**: flat front face inside the 1.4 mm raised rim; letter pockets and
   their cutters removed (`POCKET_DEPTH`, `POCKET_CLEARANCE` deleted from
   `params.py`). Still 60×40×3.6 mm (3.2 slab + 0.4 rim), prints flat face-up.
-- **Letters**: `title.stl` (3 pieces, 47.1×13.0) and `name.stl` (3 pieces,
+- **Letters**: `title.stl` (3 pieces, 52.4×15.0) and `name.stl` (2 pieces,
   33.3×15.0) are now **0.8 mm thick** (4 × 0.2 mm layers) so they still stand
   0.4 mm proud of the rim when glued onto the flat front face
   (`LETTER_T = 0.8`); zero plate∩letters interference in the seated STEP.
 - **3MF print set**: `build.py` writes `dist/<PLA|ABS>/nameplate_print.3mf` —
   plain 3MF core (mm, geometry only), **8 separate objects** pre-arranged on
   one bed in print orientation: `plate`, `title_1..3` (`天 暴 星` left→right),
-  `name_1..3` (`白`, two `起` islands), `plug_hub`. Bambu Studio: File →
+  `name_1..2` (`白`, bridged `起`), `plug_hub`. Bambu Studio: File →
   Import → Import 3MF. Fits a ≥180 mm bed; part groups ≥2 mm apart; fixed
   timestamps so PLA/ABS 3MFs are byte-identical while peg fits match.
 - **Glue-up aid**: `dist/<PLA|ABS>/letter_placement_guide.svg` — 1:1
@@ -401,7 +423,7 @@ Python CAD is in `projects/motor_nuclear/baiqi/nameplate/`
   Hiragino Sans GB W6 (macOS system; candidates in `params.FONT_CANDIDATES`,
   generated STLs/STEPs don't depend on it). Outlines via fontTools +
   skia-pathops, min stroke/counter feature 1.57 mm (≥0.9 required).
-- **Letters**: `title.stl` (3 pieces) and `name.stl` (3 pieces; `起` splits
+- **Letters**: `title.stl` (3 pieces) and `name.stl` (2 pieces; `起` splits
   into 2 islands) extruded 1.3 mm thick, print flat. Sit in pockets and stand
   0.4 mm proud of the raised rim (1.3 − 0.4 pocket − 0.5 rim).
 - **Gauge**: `peg_gauge.stl` 95.5 × 22 × 11.4 mm bar; 8 split pegs Ø5.4–6.8
@@ -744,7 +766,7 @@ assembly notes. Summary:
   carrier, peel carrier, drop letters into the 0.4 mm pockets (0.4 mm proud of
   rim). `letter_placement_guide.svg` updated with pockets.
 - **3MF**: `dist/<PETG|ABS>/nameplate_print.3mf` — Bambu Studio project 3MF
-  with **5 plates, 8 objects / 20 parts**, 2 filaments mapped to X2D main +
+  with **5 plates, 8 objects / 18 parts**, 2 filaments mapped to X2D main +
   auxiliary extruders; embedded complete X2D 0.4 / 0.20 mm Standard profiles
   with PETG/ABS + PLA Basic; per-object overrides plate 3/20 %, rows 3/100 %,
   hub 4/100 % with material brims (PETG 5/4/6, ABS 6/5/10); plates 1–4 are
@@ -908,7 +930,7 @@ Open (defaults in parentheses — proceed unless user objects):
    `PLAQUE_LEAN_DEG = 15` looks right.
 3. **PETG V1 final parts**: load Bambu PETG Matte White in the X2D main nozzle
    and PLA in the auxiliary nozzle; open `dist/PETG/nameplate_print.3mf`
-   (5 plates, 8 objects / 20 parts, 2-filament presets + brims 5/4/6 embedded;
+   (5 plates, 8 objects / 18 parts, 2-filament presets + brims 5/4/6 embedded;
    print either plates 1–4 or plate 5, not both) → print plate 1 base,
    plates 2/3 letter rows on PLA carriers, plate 4 hub (or plate 5 all at
    once) →

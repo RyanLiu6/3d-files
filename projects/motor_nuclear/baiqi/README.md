@@ -5,7 +5,7 @@ Baiqi model parts and design notes.
 ## Modules
 
 - `nameplate/` — V1 replacement nameplate + base plug, built and tested
-  (480/480 checks; Bambu Studio CLI slices both PETG and ABS, all 5 plates).
+  (467/467 checks; Bambu Studio CLI slices both PETG and ABS, all 5 plates).
   Start with [`nameplate/README.md`](nameplate/README.md).
 - `stand/` — ratcheted wing-support stand (Part 2), design/close-up inputs
   still pending. See [`stand/README.md`](stand/README.md).

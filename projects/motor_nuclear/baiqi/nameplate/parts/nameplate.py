@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from itertools import combinations
+
 import build123d as b
 from shapely import affinity
-from shapely.geometry import Polygon
-from shapely.ops import unary_union
+from shapely.geometry import LineString, Polygon
+from shapely.ops import nearest_points, unary_union
 
 from printkit import glyphs
 from printkit.geometry import (
@@ -37,7 +39,8 @@ def letter_pockets() -> dict[str, object]:
         geom = layout[key]
         polys = [geom] if geom.geom_type == "Polygon" else list(geom.geoms)
         buffered = [p.buffer(params.POCKET_CLEARANCE, quad_segs=10) for p in polys]
-        merged = unary_union(buffered)
+        # Hidden bottom-layer bridges must sit inside the pocket cut too.
+        merged = unary_union([*buffered, *letter_bridges()[key]])
         # Fill interior uncut islands narrower than the printable minimum so
         # the pocket does not leave sub-nozzle slivers or fragile posts.
         cleaned = []
@@ -87,6 +90,39 @@ def text_layout() -> dict:
         yoff=name_z,
     )
     return {"title": title, "name": name, "title_z": title_z, "name_z": name_z}
+
+
+def letter_bridges() -> dict[str, list[Polygon]]:
+    """Bottom-layer bridges joining glyph islands closer than MAX_GAP.
+
+    Currently bridges the two islands of ``起`` (走 + 己, 0.516 mm apart) so
+    the character is one physical piece after the PLA carrier is peeled.
+    """
+    layout = text_layout()
+    out: dict[str, list[Polygon]] = {}
+    for key in ("title", "name"):
+        geom = layout[key]
+        polys = [geom] if geom.geom_type == "Polygon" else list(geom.geoms)
+        bridges = []
+        for a, b in combinations(polys, 2):
+            if a.distance(b) <= params.LETTER_BRIDGE_MAX_GAP:
+                pa, pb = nearest_points(a, b)
+                bridges.append(
+                    LineString([pa, pb]).buffer(
+                        params.LETTER_BRIDGE_WIDTH / 2.0, quad_segs=8
+                    )
+                )
+        out[key] = bridges
+    return out
+
+
+def _letters_extruded(key: str, z0: float = 0.0) -> b.Shape:
+    """Letter row extruded at z0, with bottom-only bridges joining close islands."""
+    geom = extrude_geom(text_layout()[key], params.LETTER_T, z0=z0)
+    for bridge in letter_bridges()[key]:
+        bridge_solid = extrude_geom(bridge, params.LETTER_BRIDGE_T, z0=z0)
+        geom = geom.fuse(bridge_solid).clean()
+    return geom
 
 
 def build_plate_local() -> b.Part:
@@ -165,10 +201,9 @@ def build_letters_on_carrier() -> dict[str, b.Compound]:
 
 
 def _letters_bed(z0: float) -> dict[str, b.Compound]:
-    layout = text_layout()
     out = {}
     for key in ("title", "name"):
-        geoms = extrude_geom(layout[key], params.LETTER_T, z0=z0)
+        geoms = _letters_extruded(key, z0)
         geoms = geoms.moved(b.Location((0, -params.PLATE_H / 2.0, 0)))
         out[key] = geoms
     return out
@@ -209,10 +244,9 @@ def build_carriers_print() -> dict[str, b.Part]:
 
 def build_letters_seated() -> dict[str, b.Compound]:
     """Glue-on letters seated in the registration pockets (assembly reference / preview)."""
-    layout = text_layout()
     out = {}
     for key in ("title", "name"):
-        part = extrude_geom(layout[key], params.LETTER_T)
+        part = _letters_extruded(key, 0.0)
         part = (
             part.rotate(b.Axis.X, 90)
             .moved(

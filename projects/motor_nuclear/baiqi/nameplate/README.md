@@ -22,7 +22,7 @@ V1 design notes:
   slivers; the two large `白` counters stay as printable plate islands.
 - **All-parts plate:** the 3MF has a fifth plate,
   `All parts (one plate)`, carrying duplicates of all four objects in a
-  compact 2×2 layout (14 mm footprint gaps, prime-tower area clear). Plates
+  compact 2×2 layout (18 mm footprint gaps, room for brims, prime-tower area clear). Plates
   1–4 remain as separate plates — print **either** the four separate plates
   **or** plate 5, not both in one job.
 - **Scale unchanged at 60 × 40 mm.** The carriers, thicker letters and pockets
@@ -95,22 +95,22 @@ dist/ABS/   alternative set (Bambu ABS White, only if PETG is unsatisfactory)
 
 `nameplate_print.3mf` is a **Bambu Studio project**: open it directly with
 **File → Open** or drag it into Bambu Studio. It carries **5 plates**,
-**8 objects / 20 parts** (the four separate plates plus copies on plate 5),
+**8 objects / 18 parts** (the four separate plates plus copies on plate 5),
 on the X2D 256 mm bed:
 
 | Plate | Object | Parts | Material slot |
 |---|---|---|---|
 | 1 `Plate base` | `plate` | `plate` | 1 main |
 | 2 `Title letters` | `title_letters` | `title_1`–`title_3` (`天 暴 星`) + `title_carrier` | letters slot 1; carrier slot 2 (PLA) |
-| 3 `Name letters` | `name_letters` | `name_1`–`name_3` (`白`, two `起` islands) + `name_carrier` | letters slot 1; carrier slot 2 (PLA) |
+| 3 `Name letters` | `name_letters` | `name_1`–`name_2` (`白`, single bridged `起`) + `name_carrier` | letters slot 1; carrier slot 2 (PLA) |
 | 4 `Plug hub` | `plug_hub` | `plug_hub` | 1 main |
-| 5 `All parts (one plate)` | copies of `plate`, `title_letters`, `name_letters`, `plug_hub` | same 10 parts, new ids | 1 main + 2 PLA |
+| 5 `All parts (one plate)` | copies of `plate`, `title_letters`, `name_letters`, `plug_hub` | same 9 parts, new ids | 1 main + 2 PLA |
 
 Each row's letters and PLA carrier are parts of **one object**; this avoids
 Bambu Studio's "gcode path conflicts between touching objects" check and
 lets each part carry its own extruder assignment (main nozzle = letters,
 auxiliary nozzle = carrier). Plates 1–4 each hold one object centred on the
-plate; plate 5 holds one copy of each object in a 2×2 group with 14 mm
+plate; plate 5 holds one copy of each object in a 2×2 group with 18 mm
 clear between footprints. Plate 2/3 are centred with the PLA film (3 mm
 margin) around the ink. Because plate 5 duplicates plates 1–4, print either
 plates 1–4 or plate 5 — not all five together.
@@ -148,11 +148,11 @@ and `name_carrier.stl` are byte-identical between material folders.
 | `test_plate.stl` | Blank 34×20 mm plaque to test fit + 15° lean before the big print | As exported (face up) |
 | `plug_hub.stl` | Glue-on plug: 2.4 mm flange + gusset fin + chamfered collar + split peg; V1 peg Ø6.8 | As exported (peg up); add brim |
 | `plate.stl` | 60×40×3.6 mm plaque (3.2 slab + 0.4 rim), 0.4 mm deep registration pockets on the front face | As exported (front face up, no supports) |
-| `title.stl` | `天暴星` letters (47.1 × 13.0 × 1.2 mm; 3 pieces); standalone, or use the 3MF plate with PLA carrier | Flat on bed |
-| `name.stl` | `白起` letters (33.3 × 15.0 × 1.2 mm; 3 pieces — `起` is 2 islands); standalone, or 3MF plate with PLA carrier | Flat on bed |
-| `title_carrier.stl` | 53.1 × 19.0 × 0.4 mm full rectangular PLA film for the title row; 3 mm margin around ink; closes the 3MF plate 2 | Flat on bed |
+| `title.stl` | `天暴星` letters (52.4 × 15.0 × 1.2 mm; 3 pieces, all 7 counters preserved); standalone, or use the 3MF plate with PLA carrier | Flat on bed |
+| `name.stl` | `白起` letters (33.3 × 15.0 × 1.2 mm; 2 pieces — `白` and one-piece `起` joined by a hidden 0.4 mm bottom bridge); standalone, or 3MF plate with PLA carrier | Flat on bed |
+| `title_carrier.stl` | 58.4 × 21.0 × 0.4 mm full rectangular PLA film for the title row; 3 mm margin around ink; closes the 3MF plate 2 | Flat on bed |
 | `name_carrier.stl` | 39.3 × 21.0 × 0.4 mm full rectangular PLA film for the name row; 3 mm margin around ink; closes the 3MF plate 3 | Flat on bed |
-| `nameplate_print.3mf` | Bambu Studio project: 5 plates (four separate + one all-parts), 8 objects / 20 parts, 2 filaments mapped to X2D main + auxiliary nozzles | As arranged (open as project) |
+| `nameplate_print.3mf` | Bambu Studio project: 5 plates (four separate + one all-parts), 8 objects / 18 parts, 2 filaments mapped to X2D main + auxiliary nozzles | As arranged (open as project) |
 
 ## Pocket fit — deliberate slack
 
@@ -169,8 +169,13 @@ Consequences of the 0.30 mm offset + union:
   (`POCKET_MIN_ISLAND_WIDTH`). The title pockets are now solid rough
   silhouettes (no islands); the name pockets keep only the two large `白`
   counters (2.68 / 2.85 × 7.68 mm).
-- Pocket footprint vs letter ink area: title 391.6 vs 296.0 mm²; name 289.7
-  vs 213.7 mm². Pockets stay at least 2.19 mm inside the rim panel.
+- Pocket footprint vs letter ink area: title 506.1 vs 359.8 mm²; name 289.8
+  vs 213.7 mm². Pockets stay at least 1.79 mm inside the rim panel.
+- **`起` stays one piece:** its `走` and `己` islands (0.516 mm apart) are
+  joined by a 0.9 mm wide × 0.4 mm thick bridge on the bottom two layers of
+  the letter. The top face keeps the normal gap; the bridge sits flush in
+  the 0.4 mm pocket and is contained in the pocket cut. Without it, peeling
+  the PLA carrier leaves two separate `起` pieces.
 - Slack is intentional for hand drop-in after painting and for PETG/ABS
   first-layer tolerance. It is not a press fit; the glued letter is located
   by the pocket, and glue can fill the 0.3 mm gap. If you want to tighten
@@ -224,7 +229,7 @@ Shared overrides for every part and both materials:
 | `plug_hub.stl` | 4 | 100 % | Prints peg-up on flat 24 × 2.49 mm flange foot; ~1.2 g |
 | `plate.stl` | 3 | 20–25 % | Flat; front face up with registration pockets |
 | `title_letters` / `name_letters` (3MF) | 3 | 100 % | Letters on 0.4 mm PLA carrier; use the 3MF so the carrier is included |
-| `title.stl`, `name.stl` (standalone) | 3 | 100 % | Six separate glue-on pieces, fragile without the carrier |
+| `title.stl`, `name.stl` (standalone) | 3 | 100 % | Five glue-on pieces (title 3 + name 2), fragile without the carrier |
 
 ### PETG vs ABS behaviour
 
@@ -249,22 +254,29 @@ Shared overrides for every part and both materials:
   test plates 2/3 first, or substitute Bambu **Support for ABS** for the
   carrier in the ABS profile.
 
-### Printability audit (from `checks.py`, 480/480 pass)
+### Printability audit (from `checks.py`, 467/467 pass)
 
 - Both `dist/PETG/` and `dist/ABS/` STLs: watertight, consistent normals,
   positive volumes, min z = 0, footprints inside the bed.
 - Bed contact (each material): plate 2386 mm², test plate 672 mm², gauge
-  3182 mm², hub foot 24.0 × 2.49 mm (60 mm²), title 296 mm², name 214 mm²,
-  title carrier 1006 mm², name carrier 823 mm².
+  3182 mm², hub foot 24.0 × 2.49 mm (60 mm²), title 360 mm², name 214 mm²,
+  title carrier 1223 mm², name carrier 823 mm².
 - Overhang audit (no supports): no downward-facing triangle >55° with area
   >0.3 mm² on any part. Gauge max 45.7°; hub only the sub-line 0.25 mm barb
   step and sub-0.4 mm² collar slivers.
-- Text: `天暴星` at 13 mm keeps ≥0.8 mm strokes; `白起` at 15 mm keeps its
-  two large counters (3.28 / 3.45 mm). Title counters narrower than 1.1 mm
-  (all seven in the raw font) are filled in the letters.
+- Text: both rows at 15 mm. `天暴星` keeps all **7 counters** (0.65–1.24 mm;
+  W6 bold strokes, opening-loss at 0.8 mm 0.08 mm²) and `白起` keeps its two
+  large counters (3.28 / 3.45 mm); counters narrower than `MIN_COUNTER_D =
+  0.6 mm` are filled. The title was enlarged from 13 → 15 mm after the first
+  V1 slice revealed that a 1.1 mm counter threshold had filled all title
+  counters and broken `暴` / `星` detail.
+- Hidden `起` bridge: name letters are 2 solids (`白` + one-piece `起`); the
+  `走`/`己` islands are joined by a 0.9 mm wide × 0.4 mm thick bottom bridge
+  wholly contained in the pocket (zero plate interference); top-face gap
+  remains 0.516 mm.
 - Plate pockets: each letter silhouette sits inside its pocket at the
   nominal 0.30 mm radial clearance (measured minimum 0.298 / 0.299 mm);
-  pockets stay >2.1 mm inside the rim panel and are disjoint between rows;
+  pockets stay >1.79 mm inside the rim panel and are disjoint between rows;
   blind depth 0.4 mm verified by solid/air probes; no interior pocket island
   narrower than 1.0 mm remains (title 0, name 2 `白` counters). Seated letters
   have zero interference with plate and hub, and stand 0.40 mm proud of the
@@ -274,13 +286,13 @@ Shared overrides for every part and both materials:
   (`Plate base`, `Title letters`, `Name letters`, `Plug hub`, `All parts (one
   plate)`) in Bambu's PartPlate grid (3 columns × 2 rows, stride 307.2 mm,
   origins (0,0)/(307.2,0)/(614.4,0)/(0,−307.2)/(307.2,−307.2)); 8 objects /
-  20 parts; each part watertight and positioned in its plate region;
+  18 parts; each part watertight and positioned in its plate region;
   extents/volumes match CAD; parts belonging to a row share one object
   transform; carriers assigned to extruder 2 and letters to extruder 1;
-  plate metadata manual filament maps; lib3mf read (8 items, 20 meshes); pick
+  plate metadata manual filament maps; lib3mf read (8 items, 18 meshes); pick
   masks identify 8 objects; 2-filament project profile with main + PLA presets
   and five per-plate wipe-tower positions. Plate 5 duplicates all four objects
-  in a 2×2 layout: minimum footprint gap 14 mm, all footprints + brims inside
+  in a 2×2 layout: minimum footprint gap 18 mm, all footprints + brims inside
   the bed, prime-tower reserve clear.
 - Bed-temp detail: Bambu picks the plate bed temperature from the highest first-layer filament; the PLA carrier is the only first-layer material on plates 2/3, so both slots carry the main bed temperature (70 °C PETG / 90 °C ABS). Without this, plates 2/3 would start at PLA's 55 °C bed and never heat to PETG/ABS bed temp.
 - **Real Bambu Studio v02.09.02.65 CLI `--slice 0`** on both
@@ -313,7 +325,7 @@ Shared overrides for every part and both materials:
      already has all four objects arranged on one plate. Do **not** print
      both layouts in one job — that would make every part twice.
    - Plate 5 is a compact 2×2 group: plate + title on top, name + hub below,
-     14 mm clear between footprints, well clear of the top-right prime tower.
+     18 mm clear between footprints (room for per-object brims), well clear of the top-right prime tower.
    - Or print STLs: `plate.stl`, `title_carrier.stl`, `name_carrier.stl`,
      `title.stl`, `name.stl`, `plug_hub.stl` with the same settings — the
      3MF is preferable because it embeds both filaments and keeps the carrier

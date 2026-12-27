@@ -122,6 +122,15 @@ def main() -> int:
             for s in solids
         )
         check(ok, f"{key} letters: {len(solids)} valid pieces, all in z 0..{params.LETTER_T}")
+    bridges = nameplate.letter_bridges()
+    check(
+        len(bridges["title"]) == 0 and len(bridges["name"]) == 1,
+        f"hidden letter bridges: title {len(bridges['title'])}, name {len(bridges['name'])} (起 joined)",
+    )
+    check(
+        len(parts["letters_print"]["name"].solids()) == 2,
+        "name letters: 2 solids (白 + single bridged 起)",
+    )
 
     # ---- exported STLs + FDM printability per material ----
     bed_min = {
@@ -219,7 +228,7 @@ def main() -> int:
             f"[{mat}] STEP files exported (plate_seated, plug_hub, nameplate_assembled)",
         )
 
-        # ---- 3MF: Bambu Studio project, 5 plates, 8 objects / 20 parts ----
+        # ---- 3MF: Bambu Studio project, 5 plates, 8 objects / 18 parts ----
         p3 = folder / "nameplate_print.3mf"
         check(p3.exists(), f"[{mat}] nameplate_print.3mf exists")
         if p3.exists():
@@ -237,13 +246,13 @@ def main() -> int:
             check(
                 got_names == expected_names * 2
                 and len(objs) == 8
-                and len(all_parts) == 20,
-                f"[{mat}] 3MF project: 8 objects / 20 parts (4 separate plates + "
+                and len(all_parts) == 18,
+                f"[{mat}] 3MF project: 8 objects / 18 parts (4 separate plates + "
                 f"all-parts plate copies); objects {got_names}",
             )
             ok, nmesh, nitem, err = lib3mf_read(p3)
             check(
-                ok and nitem == 8 and nmesh == 20,
+                ok and nitem == 8 and nmesh == 18,
                 f"[{mat}] 3MF reads in lib3mf (non-strict): {nmesh} meshes, {nitem} items"
                 + (f" ({err})" if err else ""),
             )
@@ -546,6 +555,8 @@ def main() -> int:
                     )
                     for i in (1, 2, 3):
                         ob_name = f"{key}_{i}"
+                        if (pi, ob_name) not in checked_parts:
+                            continue
                         l_bb = checked_parts[(pi, ob_name)]["bbox"]
                         check(
                             abs(l_bb[0][2] - params.BACKER_T) < 0.02
@@ -606,6 +617,14 @@ def main() -> int:
             brims = build.PLATE_BRIM_MM[mat]
             brim_for = {"plate": brims["plate"], "title_letters": brims["letters"],
                         "name_letters": brims["letters"], "plug_hub": brims["hub"]}
+            min_brim_gap = min(
+                gaps[f"{a}/{b}"] - brim_for[a] - brim_for[b]
+                for a, b in itertools.combinations(ob_bbs, 2)
+            )
+            check(
+                min_brim_gap >= 2.0,
+                f"[{mat}] 3MF all-parts plate: brim-to-brim gap {min_brim_gap:.2f} mm (>= 2.0)",
+            )
             # footprint + brim must stay on the bed; use local plate coords
             o5x, o5y = origins[4]
             bm = min(
@@ -673,6 +692,10 @@ def main() -> int:
                 all(ob["settings"] == exp_settings[ob["name"]] for ob in objs.values()),
                 f"[{mat}] 3MF per-object overrides: plate/letters 3 walls, hub 4, "
                 f"brim {brim_p}/{brim_l}/{brim_h}, infill 20/100%",
+            )
+            check(
+                prof.get("brim_type") == "outer_only",
+                f"[{mat}] 3MF global brim_type is outer_only so per-object brims slice",
             )
 
             # plate images / thumbnails
@@ -744,9 +767,10 @@ def main() -> int:
     )
     raw_title_counters = counter_widths(raw_title)
     check(
-        min(raw_title_counters, default=9.0) < params.MIN_COUNTER_D,
-        f"title counters below {params.MIN_COUNTER_D} mm filled before extrusion "
-        f"(raw {', '.join(f'{d:.2f}' for d in sorted(raw_title_counters))})",
+        min(raw_title_counters, default=0.0) >= params.MIN_COUNTER_D,
+        f"all title counters kept (min {min(raw_title_counters, default=0.0):.2f} >= "
+        f"{params.MIN_COUNTER_D} mm; raw "
+        f"{', '.join(f'{d:.2f}' for d in sorted(raw_title_counters))})",
     )
     kept = []
     for key in ("title", "name"):
@@ -756,6 +780,10 @@ def main() -> int:
         all(d >= params.MIN_COUNTER_D - 0.05 for _, d in kept),
         f"kept counters >= {params.MIN_COUNTER_D} mm (remaining: "
         f"{', '.join(f'{d:.2f}' for _, d in sorted(kept, key=lambda t: t[1])) or 'none'})",
+    )
+    check(
+        sum(1 for k, _ in kept if k == "title") >= 6,
+        f"title (天暴星) keeps its counters ({sum(1 for k, _ in kept if k == 'title')} kept; expected >= 6)",
     )
     check(
         sum(1 for k, _ in kept if k == "name") >= 2,
