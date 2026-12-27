@@ -1,0 +1,32 @@
+[project]
+name = "printkit"
+version = "0.1.0"
+description = "Generic parametric 3D-print CAD toolkit plus project modules"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "build123d==0.15.0",
+  "fonttools>=4.50",
+  "skia-pathops>=0.8",
+  "shapely>=2.0",
+  "matplotlib>=3.8",
+  "numpy>=1.26",
+  "pillow>=10",
+  "scipy>=1.14",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/printkit", "projects"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]

@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+
+# Raw reference photos/videos and transient network-share artifacts stay local
+*.jpg
+*.jpeg
+*.heic
+*.webp
+*.tif
+*.tiff
+*.mov
+*.mp4
+*.smbdelete*
