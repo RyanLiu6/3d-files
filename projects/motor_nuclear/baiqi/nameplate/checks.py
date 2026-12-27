@@ -606,6 +606,14 @@ def main() -> int:
             brims = build.PLATE_BRIM_MM[mat]
             brim_for = {"plate": brims["plate"], "title_letters": brims["letters"],
                         "name_letters": brims["letters"], "plug_hub": brims["hub"]}
+            min_brim_gap = min(
+                gaps[f"{a}/{b}"] - brim_for[a] - brim_for[b]
+                for a, b in itertools.combinations(ob_bbs, 2)
+            )
+            check(
+                min_brim_gap >= 2.0,
+                f"[{mat}] 3MF all-parts plate: brim-to-brim gap {min_brim_gap:.2f} mm (>= 2.0)",
+            )
             # footprint + brim must stay on the bed; use local plate coords
             o5x, o5y = origins[4]
             bm = min(
@@ -673,6 +681,10 @@ def main() -> int:
                 all(ob["settings"] == exp_settings[ob["name"]] for ob in objs.values()),
                 f"[{mat}] 3MF per-object overrides: plate/letters 3 walls, hub 4, "
                 f"brim {brim_p}/{brim_l}/{brim_h}, infill 20/100%",
+            )
+            check(
+                prof.get("brim_type") == "outer_only",
+                f"[{mat}] 3MF global brim_type is outer_only so per-object brims slice",
             )
 
             # plate images / thumbnails

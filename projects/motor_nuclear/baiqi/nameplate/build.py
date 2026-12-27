@@ -450,7 +450,7 @@ PLATE_NAMES = (
     "Plug hub",
     "All parts (one plate)",
 )
-ALL_PLATE_GAP = 14.0  # mm clear between object footprints on the combined plate
+ALL_PLATE_GAP = 18.0  # mm clear between object footprints on the combined plate (room for brims)
 # Per-object brims in the 3MF (mm), matching the README material table.
 PLATE_BRIM_MM = {
     "PETG": {"plate": 5, "letters": 4, "hub": 6},

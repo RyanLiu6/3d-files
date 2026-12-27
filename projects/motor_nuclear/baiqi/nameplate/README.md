@@ -22,7 +22,7 @@ V1 design notes:
   slivers; the two large `白` counters stay as printable plate islands.
 - **All-parts plate:** the 3MF has a fifth plate,
   `All parts (one plate)`, carrying duplicates of all four objects in a
-  compact 2×2 layout (14 mm footprint gaps, prime-tower area clear). Plates
+  compact 2×2 layout (18 mm footprint gaps, room for brims, prime-tower area clear). Plates
   1–4 remain as separate plates — print **either** the four separate plates
   **or** plate 5, not both in one job.
 - **Scale unchanged at 60 × 40 mm.** The carriers, thicker letters and pockets
@@ -110,7 +110,7 @@ Each row's letters and PLA carrier are parts of **one object**; this avoids
 Bambu Studio's "gcode path conflicts between touching objects" check and
 lets each part carry its own extruder assignment (main nozzle = letters,
 auxiliary nozzle = carrier). Plates 1–4 each hold one object centred on the
-plate; plate 5 holds one copy of each object in a 2×2 group with 14 mm
+plate; plate 5 holds one copy of each object in a 2×2 group with 18 mm
 clear between footprints. Plate 2/3 are centred with the PLA film (3 mm
 margin) around the ink. Because plate 5 duplicates plates 1–4, print either
 plates 1–4 or plate 5 — not all five together.
@@ -249,7 +249,7 @@ Shared overrides for every part and both materials:
   test plates 2/3 first, or substitute Bambu **Support for ABS** for the
   carrier in the ABS profile.
 
-### Printability audit (from `checks.py`, 480/480 pass)
+### Printability audit (from `checks.py`, 484/484 pass)
 
 - Both `dist/PETG/` and `dist/ABS/` STLs: watertight, consistent normals,
   positive volumes, min z = 0, footprints inside the bed.
@@ -280,7 +280,7 @@ Shared overrides for every part and both materials:
   plate metadata manual filament maps; lib3mf read (8 items, 20 meshes); pick
   masks identify 8 objects; 2-filament project profile with main + PLA presets
   and five per-plate wipe-tower positions. Plate 5 duplicates all four objects
-  in a 2×2 layout: minimum footprint gap 14 mm, all footprints + brims inside
+  in a 2×2 layout: minimum footprint gap 18 mm, all footprints + brims inside
   the bed, prime-tower reserve clear.
 - Bed-temp detail: Bambu picks the plate bed temperature from the highest first-layer filament; the PLA carrier is the only first-layer material on plates 2/3, so both slots carry the main bed temperature (70 °C PETG / 90 °C ABS). Without this, plates 2/3 would start at PLA's 55 °C bed and never heat to PETG/ABS bed temp.
 - **Real Bambu Studio v02.09.02.65 CLI `--slice 0`** on both
@@ -313,7 +313,7 @@ Shared overrides for every part and both materials:
      already has all four objects arranged on one plate. Do **not** print
      both layouts in one job — that would make every part twice.
    - Plate 5 is a compact 2×2 group: plate + title on top, name + hub below,
-     14 mm clear between footprints, well clear of the top-right prime tower.
+     18 mm clear between footprints (room for per-object brims), well clear of the top-right prime tower.
    - Or print STLs: `plate.stl`, `title_carrier.stl`, `name_carrier.stl`,
      `title.stl`, `name.stl`, `plug_hub.stl` with the same settings — the
      3MF is preferable because it embeds both filaments and keeps the carrier

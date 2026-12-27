@@ -93,6 +93,7 @@ def test_nameplate_3mf_project_structure(mat):
     )
     assert profile["filament_settings_id"][1].startswith("Bambu PLA Basic")
     assert profile["filament_colour"] == ["#FFFFFF", "#4A90D9"]
+    assert profile["brim_type"] == "outer_only"
     with zipfile.ZipFile(path) as zf:
         assert b"Baiqi nameplate V1 print set" in zf.read("3D/3dmodel.model")
     assert profile["printable_area"] == ["0x0", "256x0", "256x256", "0x256"]

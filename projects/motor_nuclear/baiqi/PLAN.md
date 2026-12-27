@@ -1,7 +1,7 @@
 # Motor Nuclear Baiqi — Nameplate Test Plug & Ratcheted Wing Support Plan
 
 Status: **V1 nameplate — cleaned pockets + 5-plate 3MF with an all-parts plate**
-(`projects/motor_nuclear/baiqi/nameplate/`, 480/480 checks;
+(`projects/motor_nuclear/baiqi/nameplate/`, 484/484 checks;
 Bambu Studio CLI sliced both PETG & ABS, all 5 plates).
 Wing-top attach still locked to clip/fork around the stock barrel (v7).
 Repository layout (2026-12-27): generic helpers moved to `src/printkit/`;
@@ -31,8 +31,9 @@ Date: 2026-12-27
    one 256 mm bed. Plates 1–4 stay unchanged as separate plates. Print
    **either** plates 1–4 **or** plate 5, not both in one job.
    - Combined layout: compact 2×2 (plate + title top; name + hub bottom),
-     `ALL_PLATE_GAP = 14 mm` between footprints; min footprint gap 14.0 mm;
-     object + brim min bed margin checked; prime tower at (175, 205) clear.
+     `ALL_PLATE_GAP = 18 mm` between footprints (brim clearance); min footprint
+     gap 18.0 mm; object + brim spacing/bed margin checked; prime tower at
+     (175, 205) clear.
    - Bambu objects belong to one plate, so plate 5 uses **duplicate object
      ids/parts/files** with unique UUID seeds (same display names). Project
      now has **5 plates, 8 objects / 20 parts**; 3MF grid is 3×2
@@ -41,7 +42,7 @@ Date: 2026-12-27
    - `lib3mf` read: 8 items / 20 meshes. CLI `--slice 0` both PETG & ABS:
      exit 0 Success, all 5 plates sliced, no conflicts/warnings; plate 5 lists
      all four objects and both filaments; bed 70/90 °C.
-3. **Checks/docs:** `checks.py` **480/480** (pocket island cleanup, 5-plate
+3. **Checks/docs:** `checks.py` **484/484** (pocket island cleanup, 5-plate
    origins, 8 objects/20 parts, duplicate object UUID uniqueness via
    lib3mf/pick masks, combined plate footprint gap + brim/bed margin + tower
    clearance); `preview_plates.png` now a 5-plate grid.

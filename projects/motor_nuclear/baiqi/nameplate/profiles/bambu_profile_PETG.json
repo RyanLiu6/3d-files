@@ -52,7 +52,7 @@
         "200"
     ],
     "brim_object_gap": "0.1",
-    "brim_type": "auto_brim",
+    "brim_type": "outer_only",
     "brim_width": "5",
     "chamber_temperatures": [
         "0",
@@ -166,7 +166,7 @@
         "50"
     ],
     "different_settings_to_system": [
-        "bottom_shell_layers;enable_support;prime_tower_infill_gap;prime_tower_rib_wall;sparse_infill_density;sparse_infill_pattern;top_shell_layers;wall_loops",
+        "bottom_shell_layers;brim_type;enable_support;prime_tower_infill_gap;prime_tower_rib_wall;sparse_infill_density;sparse_infill_pattern;top_shell_layers;wall_loops",
         "",
         "",
         ""
