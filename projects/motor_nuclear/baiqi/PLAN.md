@@ -1,7 +1,7 @@
 # Motor Nuclear Baiqi — Nameplate Test Plug & Ratcheted Wing Support Plan
 
 Status: **V1 nameplate — cleaned pockets + 5-plate 3MF with an all-parts plate**
-(`projects/motor_nuclear/baiqi/nameplate/`, 484/484 checks;
+(`projects/motor_nuclear/baiqi/nameplate/`, 485/485 checks;
 Bambu Studio CLI sliced both PETG & ABS, all 5 plates).
 Wing-top attach still locked to clip/fork around the stock barrel (v7).
 Repository layout (2026-12-27): generic helpers moved to `src/printkit/`;
@@ -24,8 +24,9 @@ Date: 2026-12-27
    pockets are now 3 solid rough silhouettes (0 interior islands; previously
    10, eight sub-nozzle slivers 0.004–0.37 mm and two ~0.8 mm posts). Name
    keeps its two large `白` counters (2.68 / 2.85 × 7.68 mm). Title pocket
-   area 389.4 → **391.6 mm²**; name unchanged 289.7 mm²; clearances unchanged
-   (min gap 0.298 / 0.299 mm).
+   area **506.1 mm²** (ink 359.8 mm²); name unchanged 289.7 mm² (ink
+   213.7 mm²); clearances unchanged (min gap 0.298 / 0.299 mm). Pockets stay
+   ≥1.79 mm inside the rim panel.
 2. **Fifth plate in each 3MF:** `All parts (one plate)` duplicates all four
    objects (plate, title letters + carrier, name letters + carrier, hub) on
    one 256 mm bed. Plates 1–4 stay unchanged as separate plates. Print
@@ -42,10 +43,22 @@ Date: 2026-12-27
    - `lib3mf` read: 8 items / 20 meshes. CLI `--slice 0` both PETG & ABS:
      exit 0 Success, all 5 plates sliced, no conflicts/warnings; plate 5 lists
      all four objects and both filaments; bed 70/90 °C.
-3. **Checks/docs:** `checks.py` **484/484** (pocket island cleanup, 5-plate
-   origins, 8 objects/20 parts, duplicate object UUID uniqueness via
-   lib3mf/pick masks, combined plate footprint gap + brim/bed margin + tower
-   clearance); `preview_plates.png` now a 5-plate grid.
+3. **Title counters preserved:** the first V1 slice showed `暴` and `星` with
+   filled counters because `MIN_COUNTER_D = 1.1 mm` exceeded every title
+   counter (0.57–1.07 mm at 13 mm). Title glyph height 13 → **15 mm**, track
+   2.4 → **1.8 mm**, row gap 4.2 → **3.0 mm**, and `MIN_COUNTER_D` → **0.6
+   mm**. `天暴星` now keeps all **7 counters** (0.65–1.24 mm) with W6 bold
+   strokes (opening-loss at 0.8 mm: 0.08 mm²); title ink block 52.4 × 15.0
+   mm, carrier 58.4 × 21.0 mm. `白起` is unchanged at 15 mm with its 2
+   counters (3.28 / 3.45 mm).
+4. **Brims actually slice:** global `brim_type` changed `auto_brim` →
+   `outer_only` so per-object brims apply to plate/title/name as well as hub.
+   `ALL_PLATE_GAP` increased 14 → **18 mm** for ≥2 mm brim-to-brim clearance.
+5. **Checks/docs:** `checks.py` **485/485** (pocket island cleanup, title
+   counter preservation, 5-plate origins, 8 objects/20 parts, duplicate
+   object UUID uniqueness via lib3mf/pick masks, combined plate footprint gap
+   + brim spacing/bed margin + tower clearance); committed STLs/tests assert
+   title genus 7 / name genus 2 so missing counters fail CI.
 
 ## Prototype revision notes (kept for history) — after first PETG print
 

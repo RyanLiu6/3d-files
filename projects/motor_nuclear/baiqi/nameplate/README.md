@@ -148,9 +148,9 @@ and `name_carrier.stl` are byte-identical between material folders.
 | `test_plate.stl` | Blank 34×20 mm plaque to test fit + 15° lean before the big print | As exported (face up) |
 | `plug_hub.stl` | Glue-on plug: 2.4 mm flange + gusset fin + chamfered collar + split peg; V1 peg Ø6.8 | As exported (peg up); add brim |
 | `plate.stl` | 60×40×3.6 mm plaque (3.2 slab + 0.4 rim), 0.4 mm deep registration pockets on the front face | As exported (front face up, no supports) |
-| `title.stl` | `天暴星` letters (47.1 × 13.0 × 1.2 mm; 3 pieces); standalone, or use the 3MF plate with PLA carrier | Flat on bed |
+| `title.stl` | `天暴星` letters (52.4 × 15.0 × 1.2 mm; 3 pieces, all 7 counters preserved); standalone, or use the 3MF plate with PLA carrier | Flat on bed |
 | `name.stl` | `白起` letters (33.3 × 15.0 × 1.2 mm; 3 pieces — `起` is 2 islands); standalone, or 3MF plate with PLA carrier | Flat on bed |
-| `title_carrier.stl` | 53.1 × 19.0 × 0.4 mm full rectangular PLA film for the title row; 3 mm margin around ink; closes the 3MF plate 2 | Flat on bed |
+| `title_carrier.stl` | 58.4 × 21.0 × 0.4 mm full rectangular PLA film for the title row; 3 mm margin around ink; closes the 3MF plate 2 | Flat on bed |
 | `name_carrier.stl` | 39.3 × 21.0 × 0.4 mm full rectangular PLA film for the name row; 3 mm margin around ink; closes the 3MF plate 3 | Flat on bed |
 | `nameplate_print.3mf` | Bambu Studio project: 5 plates (four separate + one all-parts), 8 objects / 20 parts, 2 filaments mapped to X2D main + auxiliary nozzles | As arranged (open as project) |
 
@@ -169,8 +169,8 @@ Consequences of the 0.30 mm offset + union:
   (`POCKET_MIN_ISLAND_WIDTH`). The title pockets are now solid rough
   silhouettes (no islands); the name pockets keep only the two large `白`
   counters (2.68 / 2.85 × 7.68 mm).
-- Pocket footprint vs letter ink area: title 391.6 vs 296.0 mm²; name 289.7
-  vs 213.7 mm². Pockets stay at least 2.19 mm inside the rim panel.
+- Pocket footprint vs letter ink area: title 506.1 vs 359.8 mm²; name 289.7
+  vs 213.7 mm². Pockets stay at least 1.79 mm inside the rim panel.
 - Slack is intentional for hand drop-in after painting and for PETG/ABS
   first-layer tolerance. It is not a press fit; the glued letter is located
   by the pocket, and glue can fill the 0.3 mm gap. If you want to tighten
@@ -249,22 +249,25 @@ Shared overrides for every part and both materials:
   test plates 2/3 first, or substitute Bambu **Support for ABS** for the
   carrier in the ABS profile.
 
-### Printability audit (from `checks.py`, 484/484 pass)
+### Printability audit (from `checks.py`, 485/485 pass)
 
 - Both `dist/PETG/` and `dist/ABS/` STLs: watertight, consistent normals,
   positive volumes, min z = 0, footprints inside the bed.
 - Bed contact (each material): plate 2386 mm², test plate 672 mm², gauge
-  3182 mm², hub foot 24.0 × 2.49 mm (60 mm²), title 296 mm², name 214 mm²,
-  title carrier 1006 mm², name carrier 823 mm².
+  3182 mm², hub foot 24.0 × 2.49 mm (60 mm²), title 360 mm², name 214 mm²,
+  title carrier 1223 mm², name carrier 823 mm².
 - Overhang audit (no supports): no downward-facing triangle >55° with area
   >0.3 mm² on any part. Gauge max 45.7°; hub only the sub-line 0.25 mm barb
   step and sub-0.4 mm² collar slivers.
-- Text: `天暴星` at 13 mm keeps ≥0.8 mm strokes; `白起` at 15 mm keeps its
-  two large counters (3.28 / 3.45 mm). Title counters narrower than 1.1 mm
-  (all seven in the raw font) are filled in the letters.
+- Text: both rows at 15 mm. `天暴星` keeps all **7 counters** (0.65–1.24 mm;
+  W6 bold strokes, opening-loss at 0.8 mm 0.08 mm²) and `白起` keeps its two
+  large counters (3.28 / 3.45 mm); counters narrower than `MIN_COUNTER_D =
+  0.6 mm` are filled. The title was enlarged from 13 → 15 mm after the first
+  V1 slice revealed that a 1.1 mm counter threshold had filled all title
+  counters and broken `暴` / `星` detail.
 - Plate pockets: each letter silhouette sits inside its pocket at the
   nominal 0.30 mm radial clearance (measured minimum 0.298 / 0.299 mm);
-  pockets stay >2.1 mm inside the rim panel and are disjoint between rows;
+  pockets stay >1.79 mm inside the rim panel and are disjoint between rows;
   blind depth 0.4 mm verified by solid/air probes; no interior pocket island
   narrower than 1.0 mm remains (title 0, name 2 `白` counters). Seated letters
   have zero interference with plate and hub, and stand 0.40 mm proud of the

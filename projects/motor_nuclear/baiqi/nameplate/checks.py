@@ -756,9 +756,10 @@ def main() -> int:
     )
     raw_title_counters = counter_widths(raw_title)
     check(
-        min(raw_title_counters, default=9.0) < params.MIN_COUNTER_D,
-        f"title counters below {params.MIN_COUNTER_D} mm filled before extrusion "
-        f"(raw {', '.join(f'{d:.2f}' for d in sorted(raw_title_counters))})",
+        min(raw_title_counters, default=0.0) >= params.MIN_COUNTER_D,
+        f"all title counters kept (min {min(raw_title_counters, default=0.0):.2f} >= "
+        f"{params.MIN_COUNTER_D} mm; raw "
+        f"{', '.join(f'{d:.2f}' for d in sorted(raw_title_counters))})",
     )
     kept = []
     for key in ("title", "name"):
@@ -768,6 +769,10 @@ def main() -> int:
         all(d >= params.MIN_COUNTER_D - 0.05 for _, d in kept),
         f"kept counters >= {params.MIN_COUNTER_D} mm (remaining: "
         f"{', '.join(f'{d:.2f}' for _, d in sorted(kept, key=lambda t: t[1])) or 'none'})",
+    )
+    check(
+        sum(1 for k, _ in kept if k == "title") >= 6,
+        f"title (天暴星) keeps its counters ({sum(1 for k, _ in kept if k == 'title')} kept; expected >= 6)",
     )
     check(
         sum(1 for k, _ in kept if k == "name") >= 2,

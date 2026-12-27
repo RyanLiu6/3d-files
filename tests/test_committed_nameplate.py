@@ -123,7 +123,7 @@ def test_committed_3mf_has_no_private_paths_or_photos(mat):
     [
         ("plate.stl", (60.0, 40.0, 3.6)),
         ("plug_hub.stl", (24.0, 7.95, 21.15)),
-        ("title.stl", (47.1, 13.0, 1.2)),
+        ("title.stl", (52.4, 15.0, 1.2)),
         ("name.stl", (33.3, 15.0, 1.2)),
     ],
 )
@@ -134,6 +134,38 @@ def test_committed_stl_geometry(name, expected_extent):
     assert stats["bad_orientation"] == 0
     assert stats["volume"] > 0
     assert stats["extent"] == pytest.approx(expected_extent, abs=0.08)
+
+
+@pytest.mark.parametrize(("name", "expected_holes"), [("title.stl", 7), ("name.stl", 2)])
+def test_committed_letter_counters_preserved(name, expected_holes):
+    """Flat extruded glyphs have one through-hole per enclosed counter."""
+    raw = (DIST / "PETG" / name).read_bytes()
+    n = int.from_bytes(raw[80:84], "little")
+    dtype = np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")])
+    tris = np.frombuffer(raw[84:], dtype=dtype, count=n)["v"].reshape(-1, 3, 3)
+    verts, inv = np.unique(tris.reshape(-1, 3).round(5), axis=0, return_inverse=True)
+    faces = inv.reshape(-1, 3)
+    edges = np.sort(
+        np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1
+    )
+    unique_edges = np.unique(edges, axis=0)
+    parent = np.arange(len(verts))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for u, v in unique_edges:
+        ru, rv = find(u), find(v)
+        if ru != rv:
+            parent[rv] = ru
+
+    components = len({find(i) for i in range(len(verts))})
+    chi = len(verts) - len(unique_edges) + len(faces)
+    genus = (2 * components - chi) // 2
+    assert genus == expected_holes
 
 
 def test_shared_stls_are_identical_between_materials():
