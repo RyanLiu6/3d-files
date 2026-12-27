@@ -18,7 +18,7 @@ projects/                             one directory per subject hierarchy
     baiqi/                            project family
       PLAN.md                         combined nameplate + wing-support plan and history
       README.md
-      nameplate/                      V2.1 printed nameplate + test plug
+      nameplate/                      V1 printed nameplate + test plug
         params.py                     all dimensions/materials/text
         parts/                        project-specific geometry
         build.py                      builds STLs/STEPs/3MF/previews + dist/
@@ -29,11 +29,15 @@ projects/                             one directory per subject hierarchy
       stand/                          wing-support stand module (design pending in PLAN.md)
   tests/                              pytest suite (printkit helpers + committed outputs)
   .github/workflows/ci.yml            GitHub Actions: install with uv and run pytest
+  CHANGELOG.md                        published updates, dated (design stays V1)
 ```
 
 The generic `printkit` package contains no Baiqi names, dimensions, or material
 presets. Project modules own their geometry, text, profiles, and checks, and
 only call `printkit` for reusable plumbing.
+
+The Baiqi nameplate design is **V1**; published updates are tracked in
+`CHANGELOG.md` instead of bumping the design version.
 
 ## Usage
 

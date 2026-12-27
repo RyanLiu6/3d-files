@@ -28,10 +28,12 @@ from .parts import gauge, nameplate
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 
-BODY_COLOR = (0.86, 0.86, 0.84)
-HUB_COLOR = (0.55, 0.58, 0.62)
-TEXT_COLOR = (0.72, 0.16, 0.14)
-GAUGE_COLOR = (0.78, 0.80, 0.82)
+# Render-only palette. The printed design is white on white: the plate and
+# letters both use the same white main filament (slot 1) in the 3MF profiles.
+BODY_COLOR = (0.88, 0.70, 0.22)  # metallic gold nameplate
+HUB_COLOR = (0.62, 0.47, 0.13)  # darker gold for the back hub
+TEXT_COLOR = (0.78, 0.06, 0.08)  # metallic red letters
+GAUGE_COLOR = (0.72, 0.74, 0.77)
 CARRIER_COLOR = (0.29, 0.56, 0.85)
 
 
@@ -43,8 +45,10 @@ def preview_nameplate(assembled_shapes, out: Path, material: str, peg_d: float):
         preview.render_scene(ax, shapes, elev, azim, tolerance=0.05)
         ax.set_title(title, fontsize=11)
     fig.suptitle(
-        f"Baiqi nameplate [{material}] — plate {params.PLATE_W:.0f}×{params.PLATE_H:.0f}×{params.PLATE_T:.1f} mm, "
-        f"lean {params.PLAQUE_LEAN_DEG:.0f}°, peg Ø{peg_d:.1f}×{params.PEG_LEN:.1f} mm",
+        f"Baiqi nameplate {params.DESIGN_VERSION} [{material}] — plate "
+        f"{params.PLATE_W:.0f}×{params.PLATE_H:.0f}×{params.PLATE_T:.1f} mm, "
+        f"lean {params.PLAQUE_LEAN_DEG:.0f}°, peg Ø{peg_d:.1f}×{params.PEG_LEN:.1f} mm "
+        f"(render: gold plate + metallic red letters; print: white on white)",
         fontsize=11,
     )
     fig.tight_layout()
@@ -73,7 +77,7 @@ def preview_parts(parts, out: Path):
             MplPolygon(
                 np.array(carrier.exterior.coords),
                 closed=True,
-                facecolor=(0.29, 0.56, 0.85, 0.16),
+                facecolor=(*CARRIER_COLOR, 0.16),
                 edgecolor=CARRIER_COLOR,
                 linewidth=1.2,
             )
@@ -184,8 +188,8 @@ def preview_dimensions(parts, out: Path):
                 MplPolygon(
                     np.array(pg.exterior.coords),
                     closed=True,
-                    facecolor=(0.72, 0.72, 0.68),
-                    edgecolor="#8a8a80",
+                    facecolor=(0.60, 0.46, 0.14),
+                    edgecolor="#8a6a1f",
                     linewidth=0.5,
                 )
             )
@@ -436,7 +440,7 @@ BAMBU_PROFILES = {
     "ABS": ROOT / "profiles" / "bambu_profile_ABS.json",
 }
 BAMBU_APPLICATION = "BambuStudio-02.09.02.65"
-BAMBU_TITLE = "Baiqi nameplate print set"
+BAMBU_TITLE = f"Baiqi nameplate {params.DESIGN_VERSION} print set"
 BAMBU_BUILD_DATE = "2026-12-26"
 BAMBU_UUID_NS = uuid.UUID("8f2a8e6e-4f1c-5b36-9d3a-1c6a0e6f2b47")
 PLATE_NAMES = (
@@ -622,7 +626,7 @@ def write_3mf(path: Path, parts: dict, mat: str) -> None:
         layout["plates"],
         layout["bed_w"],
         layout["bed_h"],
-        f"Baiqi nameplate print project [{mat}] — {len(layout['plates'])} plates, "
+        f"Baiqi nameplate {params.DESIGN_VERSION} print project [{mat}] — {len(layout['plates'])} plates, "
         f"{int(layout['bed_w'])} mm bed",
         path.parent / "preview_plates.png",
     )

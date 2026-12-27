@@ -3,7 +3,9 @@
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pytest
+from PIL import Image
 
 from printkit import checking
 
@@ -91,6 +93,8 @@ def test_nameplate_3mf_project_structure(mat):
     )
     assert profile["filament_settings_id"][1].startswith("Bambu PLA Basic")
     assert profile["filament_colour"] == ["#FFFFFF", "#4A90D9"]
+    with zipfile.ZipFile(path) as zf:
+        assert b"Baiqi nameplate V1 print set" in zf.read("3D/3dmodel.model")
     assert profile["printable_area"] == ["0x0", "256x0", "256x256", "0x256"]
     assert len(profile["wipe_tower_x"]) == 5
     assert len(profile["wipe_tower_y"]) == 5
@@ -134,6 +138,18 @@ def test_committed_stl_geometry(name, expected_extent):
 def test_shared_stls_are_identical_between_materials():
     for name in ("plate.stl", "title.stl", "name.stl", "title_carrier.stl", "name_carrier.stl"):
         assert (DIST / "PETG" / name).read_bytes() == (DIST / "ABS" / name).read_bytes()
+
+
+@pytest.mark.parametrize("mat", MATERIALS)
+def test_render_is_gold_nameplate_with_metallic_red_letters(mat):
+    img = np.asarray(
+        Image.open(DIST / mat / "preview_nameplate.png").convert("RGB")
+    ).astype(int)
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    gold = (r > 130) & (g > 90) & (r > g + 25) & (g > b + 40) & (b < 100)
+    red = (r > 110) & (g < 80) & (b < 80) & (r > g * 2)
+    assert int(gold.sum()) > 200_000, "gold nameplate area missing from render"
+    assert int(red.sum()) > 20_000, "metallic red letter area missing from render"
 
 
 def test_no_raw_photo_assets_committed_in_project_tree():

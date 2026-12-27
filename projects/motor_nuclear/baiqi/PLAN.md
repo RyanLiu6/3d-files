@@ -1,6 +1,6 @@
 # Motor Nuclear Baiqi — Nameplate Test Plug & Ratcheted Wing Support Plan
 
-Status: Draft v16 — **V2.1 nameplate: cleaned pockets + 5-plate 3MF with an all-parts plate**
+Status: **V1 nameplate — cleaned pockets + 5-plate 3MF with an all-parts plate**
 (`projects/motor_nuclear/baiqi/nameplate/`, 480/480 checks;
 Bambu Studio CLI sliced both PETG & ABS, all 5 plates).
 Wing-top attach still locked to clip/fork around the stock barrel (v7).
@@ -10,11 +10,14 @@ Printer: Bambu Lab X2D, default 0.4 mm nozzle, Textured PEI Plate; **PETG**
 (primary — Bambu PETG Matte White) and **ABS** (alternative only if PETG is
 not good — Bambu ABS White); **PLA carrier** on the auxiliary nozzle. No PLA
 structural version. **No calipers available** — peg fit selected via printed
-gauge in each material.
+gauge in each material. Printed design is **white on white**; preview
+renders use gold plate + metallic red letters. Design stays **V1** across
+updates; published changes are recorded in
+[`CHANGELOG.md`](../../../CHANGELOG.md).
 
-Date: 2026-12-27 (v16)
+Date: 2026-12-27
 
-## v16 updates (latest) — V2.1 pocket cleanup + all-parts plate
+## V1 design notes — pocket cleanup + all-parts plate
 
 1. **Pocket cleanup:** interior pocket islands narrower than
    `POCKET_MIN_ISLAND_WIDTH = 1.0 mm` are filled into the pocket cut. Title
@@ -43,7 +46,7 @@ Date: 2026-12-27 (v16)
    lib3mf/pick masks, combined plate footprint gap + brim/bed margin + tower
    clearance); `preview_plates.png` now a 5-plate grid.
 
-## v15 updates (superseded) — V2 after the first PETG print
+## Prototype revision notes (kept for history) — after first PETG print
 
 User feedback on the first PETG print (2026-12-27):
 
@@ -55,12 +58,12 @@ User feedback on the first PETG print (2026-12-27):
    removable/support-like; paint through/with the backing handle, then peel
    the backing off and glue letters to the plate; add **rough indents** in the
    plate matching the letters so glue-up cannot be misaligned.
-4. Offered scale increase if helpful — **decision: keep 60×40 for V2**; fix
+4. Offered scale increase if helpful — **decision: keep 60×40 for V1**; fix
    the root causes (backing, thicker letters, registration pockets) first.
-   Only scale up (e.g. ~1.1–1.15× to ~68×45) in a V3 if `起`/strokes still
+  Only scale up (e.g. ~1.1–1.15× to ~68×45) in a future update if `起`/strokes still
    fail.
 
-Implemented in V2:
+Implemented in V1:
 
 - **Peg fit**: `PETG_PEG_D` and `ABS_PEG_D` 6.4 → **6.8 mm** (+0.4 mm shaft,
   barb Ø7.30). Fit gauge expanded from 5.4–6.8 to **5.4–7.2 mm** (10 split
@@ -70,14 +73,14 @@ Implemented in V2:
   silhouettes (each glyph buffer +**0.30 mm** clearance), **0.4 mm deep**,
   blind/front-only. Pockets stay >2.1 mm inside rim; title and name pockets
   disjoint. Seated letters bottom on pocket floor and stand **0.4 mm proud**
-  of the 0.4 mm rim (same visual profile as V1). `起`'s two islands share a
+  of the 0.4 mm rim (same visual profile as the initial prototype). `起`'s two islands share a
   merged rough pocket (fine for drop-in location).
 - **PLA letter carriers**: each row gets a 0.4 mm thick rounded-rectangle PLA
   film under the letters with a **3.0 mm frame** around the ink:
   title 53.1 × 19.0 mm, name 39.3 × 21.0 mm. Letters print on top at
   z 0.4–1.6 mm; carriers are sacrificial (peel after painting).
   New STLs `title_carrier.stl`, `name_carrier.stl`.
-- **3MF V2**: still 4 plates on the X2D bed, now **4 objects / 10 parts**:
+- **3MF V1**: still 4 plates on the X2D bed, now **4 objects / 10 parts**:
   plate / `title_letters` (parts `title_1..3` + `title_carrier`) /
   `name_letters` (parts `name_1..3` + `name_carrier`) / `plug_hub`. Grouping
   the carrier and letters as parts of one object is required: separate
@@ -101,7 +104,7 @@ Implemented in V2:
   3MF. **Headless Bambu Studio v02.09.02.65 `--slice 0`** on both PETG and
   ABS 3MFs: exit 0 Success, all 4 plates sliced with no conflicts; plates 2/3
   gcode uses both filaments (main + PLA carrier), bed starts at 70/90 °C on
-  mixed plates. `README.md` rewritten for V2.
+  mixed plates. `README.md` rewritten for V1.
 
 Second-look audit (2026-12-27):
 
@@ -117,7 +120,7 @@ Second-look audit (2026-12-27):
   drop-in and 0.2 mm layer tolerance); `checks.py` now asserts measured gap ≈
   `POCKET_CLEARANCE` (previously only containment).
 - **Gauge solid pins updated** from Ø6.0/6.4 to **Ø6.8/7.0** (`68S`/`70S`)
-  to match the V2 shaft/base-hole range; same 12-peg 145 mm bar. This is the
+  to match the V1 shaft/base-hole range; same 12-peg 145 mm bar. This is the
   only geometry change from the 2026-12-27 triple check; STL/checks rebuilt.
 - **Carrier role:** solid 0.4 mm PLA films, not slicer supports; all
   supports off. PETG + PLA Basic is the documented Bambu support pairing.
@@ -128,7 +131,7 @@ Second-look audit (2026-12-27):
   backs before gluing; CA can frost white; score paint bridges before
   peeling; ABS caveat.
 
-## v14 updates (superseded — Bambu ABS White + X2D default hardware baked into 3MFs)
+## Earlier iteration — Bambu ABS White + X2D default hardware baked into 3MFs
 
 User confirmation 2026-12-26: both materials are Bambu Lab filament —
 **Bambu PETG Matte White** and **Bambu ABS White** — on the **X2D default
@@ -157,7 +160,7 @@ tweaks should be needed.
   X2D default nozzle + Textured PEI Plate, ready-to-slice note. 3MFs
   rebuilt and audited (lib3mf: 8 meshes / 8 build items each).
 
-## v13 updates (superseded — PETG primary, ABS alternative, no PLA)
+## Earlier iteration — PETG primary, ABS alternative, no PLA
 
 User update 2026-12-26: print in **PETG instead of PLA**, specifically
 **Bambu Lab PETG Matte White**; output folders are **ABS and PETG only**
@@ -197,7 +200,7 @@ User update 2026-12-26: print in **PETG instead of PLA**, specifically
   no PLA filament values, material-specific per-object brims, `dist/` holds
   only `PETG` and `ABS` folders.
 
-## v12 updates (superseded — one 3MF, 4 plates, PLA + ABS)
+## Earlier iteration — one 3MF, 4 plates, PLA + ABS
 
 User follow-up 2026-12-26: combine the print set into one 3MF with the parts
 on **different plates**. Replaced the plain single-bed 3MF with a real Bambu
@@ -229,7 +232,7 @@ Studio project 3MF (`dist/<PLA|ABS>/nameplate_print.3mf`).
   8 build items), profile values, per-object settings, thumbnails and pick
   masks. Documentation updated in `README.md`.
 
-## v11 updates (superseded by v15 — pockets restored as 0.4 mm rough registration with 0.30 mm radial clearance)
+## Earlier iteration — pockets restored as 0.4 mm rough registration with 0.30 mm radial clearance
 
 User review 2026-12-26: letters should be separate from the plate so the
 base and letters can be painted independently (not etched into the plate).
@@ -258,7 +261,7 @@ base and letters can be painted independently (not etched into the plate).
 - Full print/assembly notes in
   `projects/motor_nuclear/baiqi/nameplate/README.md`.
 
-## v10 updates (superseded — PLA test + ABS final rebuild)
+## Earlier iteration — PLA test + ABS final rebuild
 
 Goal: one geometry set that prints cleanly in **PLA** (cheap fit/visual tests)
 and **ABS** (final, strong/heat-resistant), with material-specific peg fits.
@@ -307,7 +310,7 @@ All rebuilt; `checks.py` passes 146/146 on both output folders.
   material per set. Full print/assembly sheet in
   `projects/motor_nuclear/baiqi/nameplate/README.md`.
 
-## v9 updates (superseded — ABS X2D printability revamp, kept for history)
+## Earlier iteration — ABS X2D printability revamp
 
 Review goal: every STL support-free on a 0.4 mm nozzle at 0.2 mm layers in
 ABS on the Bambu Lab X2D. All changes rebuilt; `checks.py` now audits bed
@@ -363,7 +366,7 @@ contact, overhang triangles and real raster stroke widths, and passes 87/87.
   with the full settings sheet,
   gauge label legend, glue/assembly notes.
 
-## v8 updates (superseded by v9 — kept for history) — nameplate test plug built
+## Earlier iteration — nameplate test plug built
 
 Python CAD is in `projects/motor_nuclear/baiqi/nameplate/`
 (`params.py`, `parts/`,
@@ -414,7 +417,7 @@ Python CAD is in `projects/motor_nuclear/baiqi/nameplate/`
 - **Print orientation**: `plate.stl` and letters flat/face-up; `plug_hub.stl`
   peg-up with brim; `peg_gauge.stl` pegs-up. `test_plate.stl` flat.
 
-## v7 updates
+## Earlier design notes
 
 - **Wing-top attach mode locked: (B) clip/fork around the stock dark-grey
   barrel cylinder** at each backpack-shoulder wing-root connector, giving
@@ -438,7 +441,7 @@ Python CAD is in `projects/motor_nuclear/baiqi/nameplate/`
   `BARREL_LEN`, `CLIP_ARC`, `CLIP_GAP`, `FIT_CLEARANCE`; the clip is one
   replaceable top adapter to re-print once barrel measures are confirmed.
 
-## v6 updates
+## Earlier design notes (continued)
 
 - **Printer/material locked**: **Bambu Lab X2D**, **ABS** for all final parts.
   Not the earlier assumed A1/PETG. The black printed AB5 base/parts the user
@@ -479,7 +482,7 @@ Python CAD is in `projects/motor_nuclear/baiqi/nameplate/`
   the two circled inner holes free, outer holes occupied by stock clear arms'
   feet.
 
-## v4 corrections from new photos
+## Early corrections from reference photos
 
 Reference photo set (kept outside this repository; raw photos are private):
 annotated base/hardware shots (circled part = **`single base mount`**).
@@ -718,10 +721,10 @@ tight/loose differ by ~0.25 mm on the Ø 7 joint (Ø 7.04 peg in Ø 7.08 socket 
 - **Action Base 5**: arm carriers with ratchet teeth, 10 × 20 × 5 pawl/gear,
   stopper clip — proven FDM geometry at 0.4 mm nozzle.
 
-## Part 1 — Nameplate test plug (implemented, v16 — V2.1 current numbers in v16 updates)
+## Part 1 — Nameplate test plug (implemented, V1)
 
 Realised in `projects/motor_nuclear/baiqi/nameplate/` — see
-**v16 updates** above for the current dimensions, material profiles and
+**V1 design notes** above for the current dimensions, material profiles and
 assembly notes. Summary:
 
 - **Body = two glued pieces**: `plate.stl` (60×40×3.6; 3.2 slab + 0.4 rim;
@@ -877,19 +880,21 @@ Resolved:
    barrel cylinder**, providing upward support; stock connector stays fitted.
 
 Open (defaults in parentheses — proceed unless user objects):
-1. ~~Glue pockets on the plate~~ — **v11 (2026-12-26)**: pockets removed per
-   user; flat plate face + separate glue-on letters. **Re-resolved v15
-   (2026-12-27):** rough registration pockets restored at 0.4 mm depth and
-   0.30 mm radial clearance per the V2 request.
+1. ~~Glue pockets on the plate~~ — **2026-12-26**: pockets removed per
+   user; flat plate face + separate glue-on letters. **Re-resolved
+   2026-12-27:** rough registration pockets restored at 0.4 mm depth and
+   0.30 mm radial clearance per the V1 requirements.
 2. Ratchet: toothed pawl detents tool-free (default) vs friction + thumb
    screws.
 3. Two arms, one per wing (default) vs single arm + diagonal brace.
 4. Clip retention: snap fingers (default) vs snap + M3 clamp screw.
-5. Plate colour scheme: white body / red letters (suggestion only).
+5. Plate colour scheme: **design is white on white** (both plate and letters
+   use the white main filament); **preview renders/thumbnails show a gold
+   nameplate + metallic red letters** for display only.
 
 ## Next steps
 
-1. **PETG fit check (V2 default Ø6.8)**: V1 Ø6.4 printed loose; V2 defaults to
+1. **PETG fit check (V1 default Ø6.8)**: the initial Ø6.4 prototype peg printed loose; V1 defaults to
    `PETG_PEG_D = 6.8` (barb Ø7.30). Print plate 4 `plug_hub` from
    `dist/PETG/nameplate_print.3mf` (or `dist/PETG/plug_hub.stl`) and test in
    the real base. If still loose, print `dist/PETG/peg_gauge.stl` (extended to
@@ -901,7 +906,7 @@ Open (defaults in parentheses — proceed unless user objects):
    24×2.49 mm foot + 6 mm brim) → glue hub flange to plate back (bottom edges
    flush, centred) → plug into base; confirm fit, collar seating and whether
    `PLAQUE_LEAN_DEG = 15` looks right.
-3. **PETG V2 final parts**: load Bambu PETG Matte White in the X2D main nozzle
+3. **PETG V1 final parts**: load Bambu PETG Matte White in the X2D main nozzle
    and PLA in the auxiliary nozzle; open `dist/PETG/nameplate_print.3mf`
    (5 plates, 8 objects / 20 parts, 2-filament presets + brims 5/4/6 embedded;
    print either plates 1–4 or plate 5, not both) → print plate 1 base,
@@ -913,7 +918,7 @@ Open (defaults in parentheses — proceed unless user objects):
    back → verify in real base. **If the PETG version is good, do not print
    ABS.** Full settings in
    `projects/motor_nuclear/baiqi/nameplate/README.md`.
-4. **ABS alternative (only if PETG is not good)**: same V2 workflow from
+4. **ABS alternative (only if PETG is not good)**: same V1 workflow from
    `dist/ABS/` (Bambu ABS White main, PLA carrier auxiliary); print gauge
    only if needed, set `ABS_PEG_D`, rebuild; open
    `dist/ABS/nameplate_print.3mf` (5 plates, preset + brims 6/5/10 embedded;

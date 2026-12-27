@@ -1,13 +1,13 @@
-# Baiqi nameplate test plug V2 (build123d) — PETG primary + ABS alternative
+# Baiqi nameplate test plug V1 (build123d) — PETG primary + ABS alternative
 
 Parametric parts for the Motor Nuclear Baiqi nameplate: two-row Chinese text
 (`天暴星` / `白起`) on an enlarged tilted plaque that plugs into the white
 Baiqi base with a stock-style split peg.
 
-V2 changes from the first print:
+V1 design notes:
 
-- **Tighter plug**: default peg shaft Ø **6.80 mm** (was Ø6.40; V1 PETG print
-  was loose). Peg gauge extended to Ø5.4–7.2 mm (0.2 mm steps).
+- **Tighter plug**: default peg shaft Ø **6.80 mm** (the initial Ø6.40
+  prototype PETG print was loose). Peg gauge covers Ø5.4–7.2 mm (0.2 mm steps).
 - **Thicker letters, 1.2 mm** (was 0.8), so they are less fragile.
 - **Sacrificial PLA carriers** under both letter rows: a 0.4 mm full PLA
   rectangle film with a **3 mm free margin** around the letters. The main
@@ -17,16 +17,28 @@ V2 changes from the first print:
 - **Registration pockets** in the plate front face: rough letter silhouettes
   0.4 mm deep with 0.3 mm clearance. Glue-up is drop-in; letters still stand
   0.4 mm proud of the rim.
-- **Pocket cleanup (V2.1):** interior uncut islands narrower than 1.0 mm are
+- **Pocket cleanup:** interior uncut islands narrower than 1.0 mm are
   filled into the pocket cut. The title pockets no longer leave sub-nozzle
   slivers; the two large `白` counters stay as printable plate islands.
-- **All-parts plate (V2.1):** the 3MF now has a fifth plate,
+- **All-parts plate:** the 3MF has a fifth plate,
   `All parts (one plate)`, carrying duplicates of all four objects in a
   compact 2×2 layout (14 mm footprint gaps, prime-tower area clear). Plates
   1–4 remain as separate plates — print **either** the four separate plates
   **or** plate 5, not both in one job.
 - **Scale unchanged at 60 × 40 mm.** The carriers, thicker letters and pockets
-  address the V1 failures without enlarging the plaque further.
+  address the initial prototype failures without enlarging the plaque further.
+
+## Versioning and colours
+
+- This design is **V1** and stays V1 across updates. Published changes are
+  recorded in [`CHANGELOG.md`](../../../../CHANGELOG.md) by date.
+- **Printed design: white on white.** The plate and letters both use the same
+  white main filament (slot 1) in the PETG and ABS profiles. The sacrificial
+  PLA carrier is slot 2; its blue preview colour is only an aid.
+- **Preview renders: gold nameplate + metallic red letters.** The preview
+  PNGs and embedded 3MF plate thumbnails use a gold body and metallic-red
+  lettering for display only; they do not change the embedded white filament
+  preset. Renders are styling, not a print-colour instruction.
 
 Module path: `projects/motor_nuclear/baiqi/nameplate/`. Plan and open
 questions: [`../PLAN.md`](../PLAN.md) (Baiqi project level, covers the
@@ -134,7 +146,7 @@ and `name_carrier.stl` are byte-identical between material folders.
 |---|---|---|
 | `peg_gauge.stl` | Fit gauge: 10 split pegs Ø5.4–7.2 (0.2 step) + solid pins 6.8 / 7.0, embossed labels | As exported (bar on bed, pegs up) |
 | `test_plate.stl` | Blank 34×20 mm plaque to test fit + 15° lean before the big print | As exported (face up) |
-| `plug_hub.stl` | Glue-on plug: 2.4 mm flange + gusset fin + chamfered collar + split peg; V2 peg Ø6.8 | As exported (peg up); add brim |
+| `plug_hub.stl` | Glue-on plug: 2.4 mm flange + gusset fin + chamfered collar + split peg; V1 peg Ø6.8 | As exported (peg up); add brim |
 | `plate.stl` | 60×40×3.6 mm plaque (3.2 slab + 0.4 rim), 0.4 mm deep registration pockets on the front face | As exported (front face up, no supports) |
 | `title.stl` | `天暴星` letters (47.1 × 13.0 × 1.2 mm; 3 pieces); standalone, or use the 3MF plate with PLA carrier | Flat on bed |
 | `name.stl` | `白起` letters (33.3 × 15.0 × 1.2 mm; 3 pieces — `起` is 2 islands); standalone, or 3MF plate with PLA carrier | Flat on bed |
@@ -285,8 +297,8 @@ Shared overrides for every part and both materials:
      folder).
    - Auxiliary nozzle: PLA (Bambu PLA Basic preset is embedded). Dry PETG;
      dry PLA if it has been out.
-2. **Check peg fit (V2 default Ø6.8)**
-   - V1's Ø6.4 PETG peg was loose, so V2 defaults to **Ø6.80** shaft
+2. **Check peg fit (V1 default Ø6.8)**
+   - The initial prototype's Ø6.4 PETG peg was loose, so V1 defaults to **Ø6.80** shaft
      (barb Ø7.30). Print `dist/PETG/peg_gauge.stl` in PETG if you want to
      compare; labels are **Ø × 10 without the dot**: `54` = Ø5.4 … `72` =
      Ø7.2, `68S`/`70S` = solid pins. Pick the smallest split shaft with firm

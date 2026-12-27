@@ -17,6 +17,7 @@ from functools import lru_cache
 from printkit.glyphs import FontFace, find_font
 
 # ---------------------------------------------------------------- text ----
+DESIGN_VERSION = "V1"  # stays V1 across updates; see CHANGELOG.md
 TITLE = "天暴星"
 NAME = "白起"
 
@@ -56,7 +57,7 @@ POCKET_CLEARANCE = 0.30  # offset per side around each letter silhouette
 # pocket cut. Avoids sub-nozzle slivers / fragile micro-posts in the title.
 POCKET_MIN_ISLAND_WIDTH = 1.0  # mm; name counters (~2.7 mm) remain islands
 
-# Sacrificial PLA carriers (V2): thin rectangular backing under each letter row so
+# Sacrificial PLA carriers (V1): thin rectangular backing under each letter row so
 # the fragile letters stay attached to a handle for peeling and airbrushing. The
 # PLA does not bond to PETG/ABS; peel it off after painting. Not part of the plate.
 BACKER_T = 0.4  # 2 x 0.2 mm layers
@@ -67,7 +68,7 @@ BACKER_CORNER_R = 2.0
 # Peg fit is per material: print peg_gauge.stl in PETG and in ABS, pick the
 # relaxed shaft Ø for each from the peg labelled value (Ø x10, e.g. 62 = 6.2),
 # then set PETG_PEG_D / ABS_PEG_D below and rebuild.
-PETG_PEG_D = 6.8  # V2: +0.4 mm from V1 6.4 (V1 PETG print was loose in the base)
+PETG_PEG_D = 6.8  # +0.4 mm over the 6.4 mm prototype peg (prototype PETG print was loose)
 ABS_PEG_D = 6.8
 PEG_LEN = 7.5  # peg protrusion below collar underside
 PEG_GAP = 1.4  # split slot width (along X)
