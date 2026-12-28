@@ -159,17 +159,16 @@ def _raw_glyph_geom(path: str, index: int, ch: str) -> MultiPolygon:
     return geom
 
 
-def layout_row(
+def layout_row_glyphs(
     text: str,
     glyph_h: float,
     tracking: float,
     font: FontFace,
-) -> MultiPolygon:
-    """Lay out a single row of text centred on the origin in XY.
+) -> list[tuple[str, MultiPolygon]]:
+    """Lay out a single row like :func:`layout_row`, preserving glyph groups.
 
-    Glyph heights come from the font's own proportions (row scaled so its
-    tallest glyph ink height == glyph_h); horizontal advances are the font's
-    advances plus ``tracking`` mm; the final ink bounding box is centred.
+    Returns ``(char, MultiPolygon)`` pairs in input order, scaled and centred
+    with the same row bounds as :func:`layout_row`.
     """
     cmap = font.font.getBestCmap()
     glyph_set = font.font.getGlyphSet()
@@ -189,18 +188,42 @@ def layout_row(
     scale = glyph_h / max_ink_h
     tracking_units = tracking / scale
 
-    placed = []
+    placed: list[tuple[str, MultiPolygon]] = []
     pen = 0.0
     for ch, geom, advance in entries:
         if geom is not None:
-            placed.append(affinity.translate(geom, xoff=pen, yoff=0.0))
+            placed.append(
+                (ch, affinity.translate(geom, xoff=pen, yoff=0.0))
+            )
         pen += advance + tracking_units
 
-    row = unary_union(placed)
-    row = affinity.scale(row, xfact=scale, yfact=scale, origin=(0.0, 0.0))
+    row = unary_union([geom for _, geom in placed])
     minx, miny, maxx, maxy = row.bounds
-    row = affinity.translate(
-        row, xoff=-(minx + maxx) / 2.0, yoff=-(miny + maxy) / 2.0
+    dx = -scale * (minx + maxx) / 2.0
+    dy = -scale * (miny + maxy) / 2.0
+    out: list[tuple[str, MultiPolygon]] = []
+    for ch, geom in placed:
+        geom = affinity.affine_transform(geom, [scale, 0.0, 0.0, scale, dx, dy])
+        if geom.geom_type == "Polygon":
+            geom = MultiPolygon([geom])
+        out.append((ch, geom))
+    return out
+
+
+def layout_row(
+    text: str,
+    glyph_h: float,
+    tracking: float,
+    font: FontFace,
+) -> MultiPolygon:
+    """Lay out a single row of text centred on the origin in XY.
+
+    Glyph heights come from the font's own proportions (row scaled so its
+    tallest glyph ink height == glyph_h); horizontal advances are the font's
+    advances plus ``tracking`` mm; the final ink bounding box is centred.
+    """
+    row = unary_union(
+        [geom for _, geom in layout_row_glyphs(text, glyph_h, tracking, font)]
     )
     if row.geom_type == "Polygon":
         row = MultiPolygon([row])

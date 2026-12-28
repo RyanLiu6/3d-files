@@ -8,12 +8,30 @@ _LIGHT = np.array([0.35, -0.55, 0.75])
 _LIGHT = _LIGHT / np.linalg.norm(_LIGHT)
 
 
-def tessellate(shape, tolerance: float = 0.06, angular_tolerance: float = 0.3):
-    """Tessellate a build123d shape to (V[N,3], T[M,3])."""
+def tessellate(
+    shape,
+    tolerance: float = 0.06,
+    angular_tolerance: float = 0.3,
+    weld_tol: float = 1e-4,
+):
+    """Tessellate a build123d shape to a welded (V[N,3], T[M,3]) mesh.
+
+    OpenCASCADE emits face-local vertices, so coincident corner vertices appear
+    multiple times in the raw tessellation. Re-indexing by position makes the
+    triangle indices topologically closed (a manifold indexed mesh), which is
+    required by 3MF viewers/slicers that do not re-weld by coordinate.
+    """
     verts, tris = shape.tessellate(tolerance, angular_tolerance)
     V = np.array([[v.X, v.Y, v.Z] for v in verts], dtype=float)
     T = np.array(tris, dtype=int)
-    return V, T
+    if len(T) == 0:
+        return V, T
+    keys = np.round(V / weld_tol).astype(np.int64)
+    _, first, inv = np.unique(keys, axis=0, return_index=True, return_inverse=True)
+    Vw = V[first]
+    Tw = inv[T]
+    keep = (Tw[:, 0] != Tw[:, 1]) & (Tw[:, 1] != Tw[:, 2]) & (Tw[:, 2] != Tw[:, 0])
+    return Vw, Tw[keep]
 
 
 def subdivide_triangles(V: np.ndarray, T: np.ndarray, max_edge: float):

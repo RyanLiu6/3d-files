@@ -14,7 +14,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Polygon as MplPolygon
+from matplotlib.patches import Circle as MplCircle, Polygon as MplPolygon
 from shapely import affinity
 from shapely.geometry import Polygon, box as shapely_box
 
@@ -28,28 +28,66 @@ from .parts import gauge, nameplate
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 
-# Render-only palette. The printed design is white on white: the plate and
-# letters both use the same white main filament (slot 1) in the 3MF profiles.
+# Render-only palette. The printed design is white: the plate and keyed letter
+# tiles all use the same white main filament in the 3MF profiles.
 BODY_COLOR = (0.88, 0.70, 0.22)  # metallic gold nameplate
 HUB_COLOR = (0.62, 0.47, 0.13)  # darker gold for the back hub
+POCKET_COLOR = (0.66, 0.50, 0.14)  # recessed pocket shade in 2D diagrams
+GROOVE_COLOR = (0.56, 0.42, 0.11)  # engraved contour line shade
 TEXT_COLOR = (0.78, 0.06, 0.08)  # metallic red letters
 GAUGE_COLOR = (0.72, 0.74, 0.77)
-CARRIER_COLOR = (0.29, 0.56, 0.85)
+TILE_DIAGRAM_COLOR = (0.29, 0.56, 0.85)  # tile aid in 2D preview only
+
+# Two paint schemes rendered for comparison. Preview colours only; the print
+# itself is single-material white.
+COLORWAYS = {
+    "gold_plate_red_letters": (
+        "gold plate + metallic red letters",
+        BODY_COLOR,
+        HUB_COLOR,
+        TEXT_COLOR,
+    ),
+    "red_plate_gold_letters": (
+        "deep red plate + metallic gold letters",
+        (0.68, 0.07, 0.09),
+        (0.45, 0.05, 0.07),
+        (0.96, 0.77, 0.27),
+    ),
+}
+
+
+def _polygons(geom):
+    if geom is None or geom.is_empty:
+        return []
+    if geom.geom_type == "Polygon":
+        return [geom]
+    out = []
+    for g in geom.geoms:
+        out.extend(_polygons(g))
+    return out
 
 
 # ------------------------------------------------------------ previews -----
-def preview_nameplate(assembled_shapes, out: Path, material: str, peg_d: float):
+def preview_nameplate(
+    front_shapes,
+    back_shapes,
+    out: Path,
+    material: str,
+    peg_d: float,
+    colorway_label: str = "gold plate + metallic red letters",
+):
     fig, axes = plt.subplots(1, 2, figsize=(12, 6), dpi=130, facecolor="white")
-    views = [("Front 3/4", 12, -72, assembled_shapes), ("Back 3/4 (glued hub)", 15, 112, assembled_shapes[0::3])]
+    views = [("Front 3/4", 12, -72, front_shapes), ("Back 3/4 (glued hub)", 15, 112, back_shapes)]
     for ax, (title, elev, azim, shapes) in zip(axes, views):
         preview.render_scene(ax, shapes, elev, azim, tolerance=0.05)
         ax.set_title(title, fontsize=11)
     fig.suptitle(
-        f"Baiqi nameplate {params.DESIGN_VERSION} [{material}] — plate "
+        f"Baiqi nameplate {params.DESIGN_VERSION} [{material}] — "
         f"{params.PLATE_W:.0f}×{params.PLATE_H:.0f}×{params.PLATE_T:.1f} mm, "
-        f"lean {params.PLAQUE_LEAN_DEG:.0f}°, peg Ø{peg_d:.1f}×{params.PEG_LEN:.1f} mm "
-        f"(render: gold plate + metallic red letters; print: white on white)",
-        fontsize=11,
+        f"lean {params.PLAQUE_LEAN_DEG:.0f}°, peg Ø{peg_d:.1f}×{params.PEG_LEN:.1f} mm\n"
+        f"render: {colorway_label}; "
+        f"print: single white material",
+        fontsize=10,
     )
     fig.tight_layout()
     fig.savefig(out)
@@ -62,50 +100,57 @@ def preview_parts(parts, out: Path):
     fig = plt.figure(figsize=(13, 10), dpi=130, facecolor="white")
     gs = gridspec.GridSpec(3, 2, height_ratios=[1.0, 0.72, 1.05], hspace=0.22, wspace=0.06)
 
-    # 2D letter strips (print layout, top view)
+    # 2D keyed ink-only tiles (print layout, top view)
     for idx, (key, label) in enumerate(
         [("title", "title.stl"), ("name", "name.stl")]
     ):
         ax = fig.add_subplot(gs[0, idx])
         geom = parts["letters_layout_bed"][key]
+        tiles = nameplate.letter_tiles()[key]
         ax.set_aspect("equal")
         ax.axis("off")
-        carrier = affinity.translate(
-            nameplate.carrier_polygons()[key], yoff=-params.PLATE_H / 2.0
-        )
-        ax.add_patch(
-            MplPolygon(
-                np.array(carrier.exterior.coords),
-                closed=True,
-                facecolor=(*CARRIER_COLOR, 0.16),
-                edgecolor=CARRIER_COLOR,
-                linewidth=1.2,
-            )
-        )
-        for pg in ([geom] if geom.geom_type == "Polygon" else geom.geoms):
-            ax.add_patch(
-                MplPolygon(
-                    np.array(pg.exterior.coords),
-                    closed=True,
-                    facecolor=TEXT_COLOR,
-                    edgecolor="none",
-                )
-            )
-            for ring in pg.interiors:
+        for tile in tiles:
+            for comp in _polygons(
+                affinity.translate(tile.ink, yoff=-params.PLATE_H / 2.0)
+            ):
                 ax.add_patch(
                     MplPolygon(
-                        np.array(ring.coords), closed=True, facecolor="white", edgecolor="none"
+                        np.array(comp.exterior.coords),
+                        closed=True,
+                        facecolor=(*TILE_DIAGRAM_COLOR, 0.32),
+                        edgecolor=TILE_DIAGRAM_COLOR,
+                        linewidth=1.2,
                     )
                 )
-        minx, miny, maxx, maxy = geom.bounds
-        m = 4.0
-        ax.set_xlim(minx - m, maxx + m)
-        ax.set_ylim(miny - m, maxy + m)
+                for ring in comp.interiors:
+                    ax.add_patch(
+                        MplPolygon(
+                            np.array(ring.coords),
+                            closed=True,
+                            facecolor="white",
+                            edgecolor=TILE_DIAGRAM_COLOR,
+                            linewidth=0.6,
+                        )
+                    )
+            hole = MplCircle(
+                (tile.key_xy[0], tile.key_xy[1] - params.PLATE_H / 2.0),
+                params.KEY_HOLE_D / 2.0,
+                facecolor="white",
+                edgecolor=TILE_DIAGRAM_COLOR,
+                linewidth=0.8,
+                linestyle="--",
+            )
+            ax.add_patch(hole)
+        tminx, tminy, tmaxx, tmaxy = geom.bounds
+        m = 3.0
+        ax.set_xlim(tminx - m, tmaxx + m)
+        ax.set_ylim(tminy - m, tmaxy + m)
         ax.set_title(
             f"{key}.stl — {len(params.TITLE if key == 'title' else params.NAME)} glyphs "
-            f"({maxx-minx:.1f} × {maxy-miny:.1f} mm, t={params.LETTER_T:.1f})\n"
-            f"on PLA carrier {carrier.bounds[2]-carrier.bounds[0]:.1f} × "
-            f"{carrier.bounds[3]-carrier.bounds[1]:.1f} × {params.BACKER_T:.1f} (3MF plate)",
+            f"({geom.bounds[2]-geom.bounds[0]:.1f} × {geom.bounds[3]-geom.bounds[1]:.1f} mm ink) "
+            f"on {len(tiles)} ink-only keyed tile{'s' if len(tiles) != 1 else ''}\n"
+            f"{params.TILE_BACKING_T:.1f} hidden seat + {params.LETTER_RELIEF:.1f} relief = "
+            f"{params.TILE_T:.1f} mm; counters open; key hole dashed",
             fontsize=9,
         )
 
@@ -127,7 +172,7 @@ def preview_parts(parts, out: Path):
     ax = fig.add_subplot(gs[2, 0])
     preview.render_scene(ax, [(parts["hub_print"], HUB_COLOR)], 20, -56, tolerance=0.03, margin=0.10)
     ax.set_title(
-        f"plug_hub.stl [{mat}] — print orientation, peg up, peg Ø{peg_d:.1f} (use brim)",
+        f"plug_hub.stl [{mat}] — peg up, Ø{peg_d:.1f} (brim)",
         fontsize=10,
     )
 
@@ -135,8 +180,7 @@ def preview_parts(parts, out: Path):
     ax = fig.add_subplot(gs[2, 1])
     preview.render_scene(ax, [(parts["plate_print"], BODY_COLOR)], 42, -68, tolerance=0.04, margin=0.05)
     ax.set_title(
-        f"plate.stl [{mat}] — front face up with {params.POCKET_DEPTH:.1f} mm registration pockets "
-        f"(test_plate.stl = blank 34×20)",
+        f"plate.stl [{mat}] — face up: ink pockets + contour + key bosses",
         fontsize=10,
     )
 
@@ -182,18 +226,16 @@ def preview_dimensions(parts, out: Path):
         )
     )
     for key in ("title", "name"):
-        pocket = nameplate.letter_pockets()[key]
-        for pg in ([pocket] if pocket.geom_type == "Polygon" else pocket.geoms):
+        for band in nameplate.contour_grooves()[key]:
             ax1.add_patch(
                 MplPolygon(
-                    np.array(pg.exterior.coords),
+                    np.array(band.exterior.coords),
                     closed=True,
-                    facecolor=(0.60, 0.46, 0.14),
-                    edgecolor="#8a6a1f",
-                    linewidth=0.5,
+                    facecolor=GROOVE_COLOR,
+                    edgecolor="none",
                 )
             )
-            for ring in pg.interiors:
+            for ring in band.interiors:
                 ax1.add_patch(
                     MplPolygon(
                         np.array(ring.coords),
@@ -202,15 +244,46 @@ def preview_dimensions(parts, out: Path):
                         edgecolor="none",
                     )
                 )
-        geom = layout[key]
-        for pg in ([geom] if geom.geom_type == "Polygon" else geom.geoms):
+        for pocket in nameplate.tile_pockets()[key]:
             ax1.add_patch(
-                MplPolygon(np.array(pg.exterior.coords), closed=True, facecolor=TEXT_COLOR, edgecolor="none")
-            )
-            for ring in pg.interiors:
-                ax1.add_patch(
-                    MplPolygon(np.array(ring.coords), closed=True, facecolor=BODY_COLOR, edgecolor="none")
+                MplPolygon(
+                    np.array(pocket.exterior.coords),
+                    closed=True,
+                    facecolor=POCKET_COLOR,
+                    edgecolor="#8a6a1f",
+                    linewidth=0.4,
                 )
+            )
+            for ring in pocket.interiors:
+                ax1.add_patch(
+                    MplPolygon(
+                        np.array(ring.coords),
+                        closed=True,
+                        facecolor=BODY_COLOR,
+                        edgecolor="#8a6a1f",
+                        linewidth=0.4,
+                    )
+                )
+        for tile in nameplate.letter_tiles()[key]:
+            for pg in _polygons(tile.ink):
+                ax1.add_patch(
+                    MplPolygon(
+                        np.array(pg.exterior.coords),
+                        closed=True,
+                        facecolor=TEXT_COLOR,
+                        edgecolor="none",
+                    )
+                )
+                hole_fill = BODY_COLOR if key == "name" and tile.char == "白" else POCKET_COLOR
+                for ring in pg.interiors:
+                    ax1.add_patch(
+                        MplPolygon(
+                            np.array(ring.coords),
+                            closed=True,
+                            facecolor=hole_fill,
+                            edgecolor="none",
+                        )
+                    )
 
     def dim(x0, y0, x1, y1, label, off=0.0, vertical=False):
         ax1.annotate(
@@ -235,9 +308,10 @@ def preview_dimensions(parts, out: Path):
     ax1.set_xlim(-w / 2 - 9, w / 2 + 9)
     ax1.set_ylim(-9, h + 4)
     ax1.set_title(
-        f"Front view — {params.POCKET_DEPTH:.1f} mm registration pockets "
-        f"(+{params.POCKET_CLEARANCE:.2f} clearance), glue-on letters {params.LETTER_T:.1f} thick, "
-        f"rim {params.BORDER_H:.1f}",
+        f"Front — {params.TILE_POCKET_DEPTH:.1f} mm ink pockets "
+        f"(+{params.TILE_CLEARANCE:.2f}), {params.CONTOUR_GROOVE_W:.1f}×"
+        f"{params.CONTOUR_GROOVE_D:.1f} mm engraved contour, "
+        f"{params.LETTER_RELIEF:.1f} mm relief, rim {params.BORDER_H:.1f}",
         fontsize=10,
     )
 
@@ -380,6 +454,11 @@ def preview_dimensions(parts, out: Path):
 
 
 # --------------------------------------------------------------- build -----
+OBSOLETE_MATERIAL_FILES = (
+    "title_carrier.stl",
+    "name_carrier.stl",
+)
+
 LEGACY_DIST_FILES = (
     "plate.stl",
     "test_plate.stl",
@@ -400,10 +479,9 @@ def build_all():
     parts = {}
     parts["plate_seated"] = nameplate.build_plate_seated()
     parts["plate_print"] = nameplate.build_plate_print()
-    parts["letters_seated"] = nameplate.build_letters_seated()
-    parts["letters_print"] = nameplate.build_letters_print()
-    parts["letters_on_carrier"] = nameplate.build_letters_on_carrier()
-    parts["carriers_print"] = nameplate.build_carriers_print()
+    parts["tiles_seated"] = nameplate.build_tiles_seated()
+    parts["tiles_print"] = nameplate.build_tiles_print()
+    parts["tile_pieces_print"] = nameplate.tile_piece_shapes_print()
     parts["test_plate_print"] = nameplate.build_test_plate_print()
     layout = nameplate.text_layout()
     parts["layout"] = layout
@@ -445,8 +523,8 @@ BAMBU_BUILD_DATE = "2026-12-26"
 BAMBU_UUID_NS = uuid.UUID("8f2a8e6e-4f1c-5b36-9d3a-1c6a0e6f2b47")
 PLATE_NAMES = (
     "Plate base",
-    "Title letters",
-    "Name letters",
+    "Title tile",
+    "Name tile",
     "Plug hub",
     "All parts (one plate)",
 )
@@ -461,36 +539,36 @@ PLATE_BRIM_MM = {
 def _all_plate_placements(parts: dict, mat: str) -> dict[str, tuple[float, float]]:
     """Centre offsets (relative to bed centre) for the all-parts plate.
 
-    Compact 2x2 layout: plate + title letters on top, name letters + hub on
+    Compact 2x2 layout: plate + title tile on top, name tile + hub on
     bottom, with ALL_PLATE_GAP mm between footprints and the whole group
-    centred on the bed. Leaves the top-right prime-tower area (175, 205)
-    completely clear.
+    centred on the bed. Leaves the old top-right prime-tower corner clear
+    (prime tower is disabled in the single-material profiles).
     """
     hub_print = parts["materials"][mat]["hub_print"]
     sizes = {
         "plate": xy_size(parts["plate_print"]),
-        "title_letters": xy_size(parts["carriers_print"]["title"]),
-        "name_letters": xy_size(parts["carriers_print"]["name"]),
+        "title_tile": xy_size(parts["tiles_print"]["title"]),
+        "name_tile": xy_size(parts["tiles_print"]["name"]),
         "plug_hub": xy_size(hub_print),
     }
     gap = ALL_PLATE_GAP
-    top_w = sizes["plate"][0] + gap + sizes["title_letters"][0]
-    top_h = max(sizes["plate"][1], sizes["title_letters"][1])
-    bot_w = sizes["name_letters"][0] + gap + sizes["plug_hub"][0]
-    bot_h = max(sizes["name_letters"][1], sizes["plug_hub"][1])
+    top_w = sizes["plate"][0] + gap + sizes["title_tile"][0]
+    top_h = max(sizes["plate"][1], sizes["title_tile"][1])
+    bot_w = sizes["name_tile"][0] + gap + sizes["plug_hub"][0]
+    bot_h = max(sizes["name_tile"][1], sizes["plug_hub"][1])
     total_h = top_h + gap + bot_h
     y_top = total_h / 2.0 - top_h / 2.0
     y_bot = -total_h / 2.0 + bot_h / 2.0
     return {
         "plate": (-top_w / 2.0 + sizes["plate"][0] / 2.0, y_top),
-        "title_letters": (top_w / 2.0 - sizes["title_letters"][0] / 2.0, y_top),
-        "name_letters": (-bot_w / 2.0 + sizes["name_letters"][0] / 2.0, y_bot),
+        "title_tile": (top_w / 2.0 - sizes["title_tile"][0] / 2.0, y_top),
+        "name_tile": (-bot_w / 2.0 + sizes["name_tile"][0] / 2.0, y_bot),
         "plug_hub": (bot_w / 2.0 - sizes["plug_hub"][0] / 2.0, y_bot),
     }
 
 
 def _plate_specs(parts: dict, mat: str) -> list[PlateSpec]:
-    """Plate groups (base, title letters + PLA carrier, name letters + PLA carrier, hub)."""
+    """Plate groups (base, title tile, name tile, hub)."""
     mp = parts["materials"][mat]
 
     def settings(walls: int, brim_key: str, infill: str) -> dict:
@@ -521,36 +599,24 @@ def _plate_specs(parts: dict, mat: str) -> list[PlateSpec]:
         )
     ]
     for key, pname in (("title", PLATE_NAMES[1]), ("name", PLATE_NAMES[2])):
-        carrier = parts["carriers_print"][key]
-        comp = parts["letters_on_carrier"][key]
-        off = center_offset(carrier)
-        letter_off = (off[0], off[1], 0.0)
-        solids = sorted(comp.solids(), key=lambda s: s.bounding_box().center().X)
+        row_shape = parts["tiles_print"][key]
+        row_offset = center_offset(row_shape)
         part_list = [
             PartSpec(
-                f"{key}_{i}",
-                solid,
+                f"{key}_tile_{i + 1}",
+                piece_shape,
                 extruder=1,
                 color=TEXT_COLOR,
-                offset=letter_off,
+                offset=row_offset,
             )
-            for i, solid in enumerate(solids, start=1)
+            for i, piece_shape in enumerate(parts["tile_pieces_print"][key])
         ]
-        part_list.append(
-            PartSpec(
-                f"{key}_carrier",
-                carrier,
-                extruder=2,
-                color=CARRIER_COLOR,
-                offset=off,
-            )
-        )
         plates.append(
             PlateSpec(
                 pname,
                 [
                     ObjectSpec(
-                        f"{key}_letters",
+                        f"{key}_tile",
                         part_list,
                         settings=settings(3, "letters", "100%"),
                     )
@@ -632,8 +698,8 @@ def write_3mf(path: Path, parts: dict, mat: str) -> None:
     )
 
 
-def write_placement_guide(path: Path, layout: dict) -> None:
-    """1:1 (mm) SVG of the plate, registration pockets, and letter footprints."""
+def write_placement_guide(path: Path) -> None:
+    """1:1 (mm) SVG of the plate, ink pockets, engraved contour and keyed tiles."""
     w, h = params.PLATE_W, params.PLATE_H
     bw = params.BORDER_W
 
@@ -641,32 +707,44 @@ def write_placement_guide(path: Path, layout: dict) -> None:
         pts = [f"{x + w / 2.0:.3f} {h - y:.3f}" for x, y in coords]
         return "M " + " L ".join(pts) + " Z"
 
+    def geom_d(geom) -> str:
+        parts = []
+        for poly in _polygons(geom):
+            parts.append(ring_d(poly.exterior.coords))
+            parts.extend(ring_d(r.coords) for r in poly.interiors)
+        return " ".join(parts)
+
     pocket_paths = []
-    for key, geom in nameplate.letter_pockets().items():
-        polys = [geom] if geom.geom_type == "Polygon" else list(geom.geoms)
-        d = " ".join(
-            ring_d(p.exterior.coords) + " " + " ".join(ring_d(r.coords) for r in p.interiors)
-            for p in polys
-        )
-        pocket_paths.append(
-            f' <path d="{d}" fill="#e6e6de" fill-rule="evenodd" '
-            f'stroke="#7a7a70" stroke-width="0.05"/>'
-        )
-    paths = []
+    grooves_paths = []
+    tile_paths = []
     for key in ("title", "name"):
-        geom = layout[key]
-        polys = [geom] if geom.geom_type == "Polygon" else list(geom.geoms)
-        d = " ".join(
-            ring_d(p.exterior.coords) + " " + " ".join(ring_d(r.coords) for r in p.interiors)
-            for p in polys
-        )
-        paths.append(
-            f' <path d="{d}" fill="#d0d0d0" fill-rule="evenodd" stroke="#000" stroke-width="0.06"/>'
-        )
+        for geom in nameplate.contour_grooves()[key]:
+            grooves_paths.append(
+                f' <path d="{geom_d(geom)}" fill="#8a6a1f" fill-rule="evenodd" '
+                f'stroke="none"/>'
+            )
+        for geom in nameplate.tile_pockets()[key]:
+            pocket_paths.append(
+                f' <path d="{geom_d(geom)}" fill="#e6e6de" fill-rule="evenodd" '
+                f'stroke="#7a7a70" stroke-width="0.05"/>'
+            )
+        for tile in nameplate.letter_tiles()[key]:
+            tile_paths.append(
+                f' <path d="{geom_d(tile.ink)}" fill="#d8d8d8" fill-rule="evenodd" '
+                f'stroke="#2f6fb0" stroke-width="0.08"/>'
+            )
+            kx, ky = tile.key_xy
+            tile_paths.append(
+                f' <circle cx="{kx + w / 2.0:.3f}" cy="{h - ky:.3f}" '
+                f'r="{params.KEY_HOLE_D / 2.0:.3f}" fill="none" '
+                f'stroke="#2f6fb0" stroke-width="0.06" stroke-dasharray="0.5 0.3"/>'
+            )
+    paths = tile_paths
     svg = f"""<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{w:g}mm" height="{h:g}mm" viewBox="0 0 {w:g} {h:g}">
  <rect x="0.05" y="0.05" width="{w - 0.1:g}" height="{h - 0.1:g}" fill="white" stroke="black" stroke-width="0.1"/>
  <rect x="{bw:g}" y="{bw:g}" width="{w - 2 * bw:g}" height="{h - 2 * bw:g}" fill="none" stroke="black" stroke-width="0.08"/>
+{chr(10).join(grooves_paths)}
 {chr(10).join(pocket_paths)}
 {chr(10).join(paths)}
 </svg>
@@ -685,14 +763,14 @@ def export_all(parts):
         outdir = DIST / mat
         outdir.mkdir(parents=True, exist_ok=True)
         mp = parts["materials"][mat]
+        for obsolete in OBSOLETE_MATERIAL_FILES:
+            (outdir / obsolete).unlink(missing_ok=True)
         shapes = {
             "plate.stl": parts["plate_print"],
             "test_plate.stl": parts["test_plate_print"],
             "plug_hub.stl": mp["hub_print"],
-            "title.stl": parts["letters_print"]["title"],
-            "name.stl": parts["letters_print"]["name"],
-            "title_carrier.stl": parts["carriers_print"]["title"],
-            "name_carrier.stl": parts["carriers_print"]["name"],
+            "title.stl": parts["tiles_print"]["title"],
+            "name.stl": parts["tiles_print"]["name"],
             "peg_gauge.stl": mp["gauge"],
         }
         mat_files = {}
@@ -706,8 +784,8 @@ def export_all(parts):
         assembled = b.Compound(
             children=[
                 parts["plate_seated"],
-                parts["letters_seated"]["title"],
-                parts["letters_seated"]["name"],
+                parts["tiles_seated"]["title"],
+                parts["tiles_seated"]["name"],
                 mp["hub_seated"],
             ]
         )
@@ -715,7 +793,7 @@ def export_all(parts):
         b.export_step(mp["hub_seated"], outdir / "plug_hub.step")
         b.export_step(assembled, outdir / "nameplate_assembled.step")
         write_3mf(outdir / "nameplate_print.3mf", parts, mat)
-        write_placement_guide(outdir / "letter_placement_guide.svg", parts["layout"])
+        write_placement_guide(outdir / "letter_placement_guide.svg")
         files[mat] = mat_files
     return files
 
@@ -735,8 +813,6 @@ def report(parts, files):
             "plug_hub.stl",
             "title.stl",
             "name.stl",
-            "title_carrier.stl",
-            "name_carrier.stl",
             "peg_gauge.stl",
         ):
             p = files[mat][name]
@@ -754,11 +830,16 @@ def report(parts, files):
                 f"  {label}: solids={len(shape.solids())} valid={shape.is_valid} vol={shape.volume:.0f} mm³ "
                 f"bbox=({bb.size.X:.1f}, {bb.size.Y:.1f}, {bb.size.Z:.1f})"
             )
+    tiles = nameplate.letter_tiles()
     print(
         f"text: title h={params.TITLE_GLYPH_H} name h={params.NAME_GLYPH_H} "
-        f"separate glue-on letters {params.LETTER_T} thick in {params.POCKET_DEPTH} mm pockets "
-        f"on PLA carriers {params.BACKER_T} thick (+{params.BACKER_MARGIN} mm frame), "
-        f"rim {params.BORDER_H} tall"
+        f"ink-only keyed letter tiles "
+        f"({len(tiles['title'])} title + {len(tiles['name'])} name; "
+        f"{params.TILE_BACKING_T:.1f} mm hidden seat, {params.LETTER_RELIEF:.1f} mm relief, "
+        f"total {params.TILE_T:.1f} mm) in {params.TILE_POCKET_DEPTH:.1f} mm ink pockets "
+        f"(+{params.TILE_CLEARANCE:.2f} clearance), "
+        f"{params.CONTOUR_GROOVE_W:.1f}×{params.CONTOUR_GROOVE_D:.1f} mm engraved contour on plate, "
+        f"hidden Ø{params.KEY_BOSS_D:.1f} key bosses, rim {params.BORDER_H} tall"
     )
     print(f"seat height (plate front-bottom corner above base): {params.seat_height():.2f} mm")
 
@@ -776,20 +857,35 @@ def main():
         for mat in params.MATERIAL_ORDER:
             view = material_view(parts, mat)
             outdir = DIST / mat
-            assembled_shapes = [
-                (view["plate_seated"], BODY_COLOR),
-                (view["letters_seated"]["title"], TEXT_COLOR),
-                (view["letters_seated"]["name"], TEXT_COLOR),
-                (view["hub_seated"], HUB_COLOR),
-            ]
-            preview_nameplate(
-                assembled_shapes, outdir / "preview_nameplate.png", mat, view["peg_d"]
+            for colorway, (label, body_color, hub_color, text_color) in COLORWAYS.items():
+                front_shapes = [
+                    (view["plate_seated"], body_color),
+                    (view["tiles_seated"]["title"], text_color),
+                    (view["tiles_seated"]["name"], text_color),
+                    (view["hub_seated"], hub_color),
+                ]
+                back_shapes = [
+                    (view["plate_seated"], body_color),
+                    (view["hub_seated"], hub_color),
+                ]
+                preview_nameplate(
+                    front_shapes,
+                    back_shapes,
+                    outdir / f"preview_{colorway}.png",
+                    mat,
+                    view["peg_d"],
+                    colorway_label=label,
+                )
+            # Keep the historical generic preview as the gold/red primary.
+            (outdir / "preview_nameplate.png").write_bytes(
+                (outdir / "preview_gold_plate_red_letters.png").read_bytes()
             )
             preview_parts(view, outdir / "preview_parts.png")
             preview_dimensions(view, outdir / "preview_dimensions.png")
         print(
-            "previews: dist/<PETG|ABS>/preview_nameplate.png, preview_parts.png, "
-            "preview_dimensions.png, preview_plates.png"
+            "previews: dist/<PETG|ABS>/preview_nameplate.png, "
+            "preview_gold_plate_red_letters.png, preview_red_plate_gold_letters.png, "
+            "preview_parts.png, preview_dimensions.png, preview_plates.png"
         )
 
 

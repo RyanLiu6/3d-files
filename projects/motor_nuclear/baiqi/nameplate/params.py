@@ -35,12 +35,6 @@ TITLE_TRACK = 1.8  # ink-to-ink gap between glyphs, mm (fits 60 mm plate)
 NAME_TRACK = 3.0
 ROW_GAP = 3.0  # gap between title ink bottom and name ink top, mm
 MIN_COUNTER_D = 0.6  # keep 暴/星 counters (0.65+ mm at 15 mm title); smaller holes are filled
-# Disconnected glyph islands closer than this are joined on the bottom layers
-# only. Keeps 起 (走 + 己, 0.516 mm apart) one physical piece without changing
-# the visible top-face glyph.
-LETTER_BRIDGE_MAX_GAP = 0.8
-LETTER_BRIDGE_WIDTH = 0.9
-LETTER_BRIDGE_T = 0.4  # bottom 2 layers; sits flush in the 0.4 mm pocket
 
 # --------------------------------------------------------------- plate ----
 PLATE_W = 60.0
@@ -53,22 +47,45 @@ BORDER_W = 1.4  # raised frame width on front face
 BORDER_H = 0.4  # raised frame height above front face (2 x 0.2 mm layers)
 BORDER_EMBED = 0.3  # overlap into plate for clean union
 
-LETTER_T = 1.2  # glue-on letter thickness (6 x 0.2 mm layers; sits in 0.4 mm pockets, 0.4 proud of rim)
+# Ink-only letter tiles + contour engraved on the plate. Each tile is the glyph
+# ink silhouette extruded to 1.4 mm: the bottom 0.6 mm is a hidden seat/glue
+# base inside a matching plate pocket, and the top 0.8 mm is the visible
+# letter relief above the plate face. Counters stay open through the tile so
+# plate and tiles can be airbrushed separately with zero masking. The contour
+# outline is an engraved groove in the plate itself (same paint as plate).
+# A hidden off-centre boss on each pocket floor + matching blind hole in each
+# tile back makes the fit one-way and prevents flipped/rotated seating.
+LETTER_RELIEF = 0.8  # visible letter height above plate face
+TILE_BACKING_T = 0.6  # hidden seat/glue thickness in the plate pocket
+TILE_T = TILE_BACKING_T + LETTER_RELIEF  # total tile thickness = 1.4 mm
+TILE_QUAD_SEGS = 16  # arc resolution for buffers (round joins)
+TILE_CLEARANCE = 0.25  # per-side drop-in clearance in the plate pocket
+TILE_POCKET_DEPTH = TILE_BACKING_T  # pocket depth: relief starts at plate face
 
-# Shallow registration pockets on the plate front face: rough letter silhouettes
-# with clearance so the painted letters drop into place. Blind, front-only.
-POCKET_DEPTH = 0.4  # 2 x 0.2 mm layers
-POCKET_CLEARANCE = 0.30  # offset per side around each letter silhouette
-# Interior uncut islands in a pocket narrower than this are filled into the
-# pocket cut. Avoids sub-nozzle slivers / fragile micro-posts in the title.
-POCKET_MIN_ISLAND_WIDTH = 1.0  # mm; name counters (~2.7 mm) remain islands
+# Counters narrower than this are filled in the plate pocket cutter (no thin
+# plate island). 白's two large counters remain as plate islands.
+POCKET_MIN_ISLAND_D = 1.0
 
-# Sacrificial PLA carriers (V1): thin rectangular backing under each letter row so
-# the fragile letters stay attached to a handle for peeling and airbrushing. The
-# PLA does not bond to PETG/ABS; peel it off after painting. Not part of the plate.
-BACKER_T = 0.4  # 2 x 0.2 mm layers
-BACKER_MARGIN = 3.0  # frame width around the letter ink on all sides
-BACKER_CORNER_R = 2.0
+# Engraved contour line on the plate front face (replaces the old tile halo).
+CONTOUR_OFFSET = 0.9  # groove centreline offset outside letter ink
+CONTOUR_GROOVE_W = 0.4  # groove width (cut depth = CONTOUR_GROOVE_D)
+CONTOUR_GROOVE_D = 0.4  # 2 x 0.2 mm layers
+CONTOUR_QUAD_SEGS = 16
+
+# Hidden 走+己 bridge on 起: bottom two layers only, below plate face when seated.
+BRIDGE_W = 0.8
+BRIDGE_T = 0.4
+BRIDGE_OVERLAP = 0.3  # overlap into each glyph for a clean union
+
+# One-way alignment key: boss on pocket floor, blind hole in tile back.
+# Hole depth = hidden seat (0.6); boss height 0.4 leaves 0.2 vertical clearance
+# under the hole roof bridge (1.2 mm span, 3 layers from the bed).
+KEY_HOLE_D = 1.2
+KEY_BOSS_D = 0.8  # 0.2 mm radial clearance in the hole
+KEY_BOSS_H = 0.4
+KEY_HOLE_DEPTH = TILE_BACKING_T
+KEY_WALL_MIN = 0.25  # minimum solid ink wall around the hole
+KEY_GRID_STEP = 0.1  # candidate search resolution for the off-centre key
 
 # ---------------------------------------------------------------- peg -----
 # Peg fit is per material: print peg_gauge.stl in PETG and in ABS, pick the

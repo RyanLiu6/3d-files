@@ -228,6 +228,7 @@ def _model_settings_xml(
     *,
     source_file: str,
     namespace: uuid.UUID,
+    filament_count: int = 2,
 ) -> str:
     lines = ['<?xml version="1.0" encoding="UTF-8"?>', "<config>"]
     for o in objects:
@@ -265,9 +266,15 @@ def _model_settings_xml(
             f'    <metadata key="plater_id" value="{pi}"/>',
             f'    <metadata key="plater_name" value="{_xml(pl["name"])}"/>',
             '    <metadata key="locked" value="false"/>',
-            '    <metadata key="filament_map_mode" value="Manual"/>',
-            '    <metadata key="filament_maps" value="1 2"/>',
-            '    <metadata key="filament_volume_maps" value="0 0"/>',
+            *(
+                [
+                    '    <metadata key="filament_map_mode" value="Manual"/>',
+                    f'    <metadata key="filament_maps" value="{" ".join(str(i) for i in range(1, filament_count + 1))}"/>',
+                    f'    <metadata key="filament_volume_maps" value="{" ".join("0" for _ in range(filament_count))}"/>',
+                ]
+                if filament_count > 1
+                else []
+            ),
             f'    <metadata key="thumbnail_file" value="Metadata/plate_{pi}.png"/>',
             f'    <metadata key="thumbnail_no_light_file" value="Metadata/plate_no_light_{pi}.png"/>',
             f'    <metadata key="top_file" value="Metadata/top_{pi}.png"/>',
@@ -453,6 +460,7 @@ def write_project(
         internal_plates,
         source_file=source_file,
         namespace=uuid_namespace,
+        filament_count=len(profile.get("filament_settings_id", [])) or 1,
     )
     entries["Metadata/slice_info.config"] = _SLICE_INFO_TEMPLATE.format(
         version=client_version
