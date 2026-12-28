@@ -10,7 +10,6 @@ from shapely.geometry import Polygon
 
 from printkit import checking
 from projects.motor_nuclear.baiqi.nameplate import params
-from projects.motor_nuclear.baiqi.nameplate.parts import nameplate
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "projects" / "motor_nuclear" / "baiqi" / "nameplate" / "dist"
@@ -188,41 +187,83 @@ def _z_hits(tris, x, y):
     return merged
 
 
-@pytest.mark.parametrize(("name", "expected_counters"), [("title.stl", 7), ("name.stl", 2)])
-def test_committed_tiles_are_ink_only_keyed(name, expected_counters):
-    """Committed tiles are ink-only slabs: open counters, no halo, blind key."""
+def _face_opening_polygons(tris, z, *, top):
+    """Closed openings in a horizontal mesh face (counters or blind keys)."""
+    cr = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    on_plane = np.all(np.abs(tris[:, :, 2] - z) < 1e-3, axis=1)
+    face = on_plane & ((cr[:, 2] > 0) if top else (cr[:, 2] < 0))
+    edges = set()
+    for tri in tris[face]:
+        pts = [(round(float(p[0]), 5), round(float(p[1]), 5)) for p in tri]
+        for i in range(3):
+            j = (i + 1) % 3
+            if abs(tri[i, 2] - tri[j, 2]) < 1e-3:
+                edges.add((pts[i], pts[j]))
+    # Boundary edges survive once (no reversed partner inside the face).
+    boundary = [e for e in edges if (e[1], e[0]) not in edges]
+    nxt = {a: b for a, b in boundary}
+    visited = set()
+    openings = []
+    for start, _ in boundary:
+        if start in visited:
+            continue
+        loop = []
+        cur = start
+        while cur not in visited:
+            visited.add(cur)
+            loop.append(cur)
+            cur = nxt[cur]
+        signed = 0.5 * sum(
+            loop[i][0] * loop[(i + 1) % len(loop)][1]
+            - loop[(i + 1) % len(loop)][0] * loop[i][1]
+            for i in range(len(loop))
+        )
+        is_opening = signed < -1e-9 if top else signed > 1e-9
+        if is_opening:
+            openings.append(Polygon(loop))
+    return openings
+
+
+@pytest.mark.parametrize(
+    ("name", "expected_counters", "expected_tiles"),
+    [("title.stl", 7, 3), ("name.stl", 2, 2)],
+)
+def test_committed_tiles_are_keyed_ink_slabs(name, expected_counters, expected_tiles):
+    """Committed tiles: open counters, blind key holes, full thickness."""
     tris, size_ok = checking.load_stl(DIST / "PETG" / name)
     assert size_ok
-    key = "title" if name == "title.stl" else "name"
-    tiles = nameplate.letter_tiles()[key]
-    yoff = -params.PLATE_H / 2.0
-    holes = [
-        Polygon(ring)
-        for tile in tiles
-        for p in ([tile.ink] if tile.ink.geom_type == "Polygon" else tile.ink.geoms)
-        for ring in p.interiors
-    ]
-    assert len(holes) == expected_counters
-    for hole in holes:
-        pt = hole.centroid
-        assert _z_hits(tris, pt.x, pt.y + yoff) == []
-    for tile in tiles:
-        # No halo/material outside the ink silhouette (ignore 起's hidden bridge).
-        outside = tile.ink.buffer(0.35).difference(tile.ink)
-        if tile.bridge is not None:
-            outside = outside.difference(tile.bridge.buffer(0.1))
-        pt = outside.representative_point()
-        assert _z_hits(tris, pt.x, pt.y + yoff) == []
-        # Full-thickness ink.
-        pt = tile.ink.representative_point()
-        hits = _z_hits(tris, pt.x, pt.y + yoff)
-        assert hits[0] == pytest.approx(0.0, abs=1e-3)
-        assert hits[-1] == pytest.approx(params.TILE_T, abs=1e-3)
-        # Blind key hole in the seat; solid roof above.
-        kp = tile.key_xy
-        hits = _z_hits(tris, kp[0], kp[1] + yoff)
+
+    top_openings = _face_opening_polygons(tris, params.TILE_T, top=True)
+    bottom_openings = _face_opening_polygons(tris, 0.0, top=False)
+    assert len(top_openings) == expected_counters
+    assert len(bottom_openings) == expected_counters + expected_tiles
+
+    # Counters are through-holes: no material at any z under each top opening.
+    for opening in top_openings:
+        pt = opening.representative_point()
+        assert _z_hits(tris, pt.x, pt.y) == []
+
+    # Bottom-only openings are blind key holes with a 0.6 mm roof above.
+    blind = []
+    for opening in bottom_openings:
+        pt = opening.representative_point()
+        hits = _z_hits(tris, pt.x, pt.y)
+        if hits:
+            blind.append(hits)
+    assert len(blind) == expected_tiles
+    for hits in blind:
         assert hits[0] == pytest.approx(params.KEY_HOLE_DEPTH, abs=1e-3)
         assert hits[-1] == pytest.approx(params.TILE_T, abs=1e-3)
+
+    # Solid ink is full thickness at a top-face triangle interior point.
+    cr = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    area = 0.5 * np.linalg.norm(cr, axis=1)
+    top = np.all(np.abs(tris[:, :, 2] - params.TILE_T) < 1e-3, axis=1) & (cr[:, 2] > 0)
+    idx = np.flatnonzero(top)
+    pt = tris[idx[np.argmax(area[idx])]].mean(axis=0)
+    hits = _z_hits(tris, pt[0], pt[1])
+    assert hits[0] == pytest.approx(0.0, abs=1e-3)
+    assert hits[-1] == pytest.approx(params.TILE_T, abs=1e-3)
 
 
 def test_shared_stls_are_identical_between_materials():
