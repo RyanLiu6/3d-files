@@ -127,19 +127,19 @@ def top_images(plate_objects: list[dict], size: int = 512):
     ``local_V``, ``T``, and ``top_rgba`` (0-255 RGBA).
     """
     allv = np.concatenate(
-        [p["local_V"][:, :2] for o in plate_objects for p in o["parts"]]
+        [p["preview_local_V"][:, :2] for o in plate_objects for p in o["parts"]]
     )
     items = [(o["identify_id"], p) for o in plate_objects for p in o["parts"]]
-    ordered = sorted(items, key=lambda item: float(np.max(item[1]["local_V"][:, 2])))
+    ordered = sorted(items, key=lambda item: float(np.max(item[1]["preview_local_V"][:, 2])))
     pick = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     mp = _fit_mapper(allv, size)
     for identify_id, p in ordered:
-        draw_tris(pick, p["local_V"], p["T"], mp, (identify_id, 0, 0, 255))
+        draw_tris(pick, p["preview_local_V"], p["preview_T"], mp, (identify_id, 0, 0, 255))
     ss = 2
     top_hi = Image.new("RGBA", (size * ss, size * ss), (0, 0, 0, 0))
     mt = _fit_mapper(allv, size * ss)
     for _identify_id, p in ordered:
-        draw_tris(top_hi, p["local_V"], p["T"], mt, p["top_rgba"])
+        draw_tris(top_hi, p["preview_local_V"], p["preview_T"], mt, p["top_rgba"])
     top = top_hi.resize((size, size), Image.LANCZOS)
     arr = np.array(top)
     sil = np.zeros_like(arr)
@@ -191,13 +191,13 @@ def render_plate_grid(
         )
         part_items = [p for o in pl["objects"] for p in o["parts"]]
         for p in sorted(
-            part_items, key=lambda p: float(np.max(p["local_V"][:, 2]))
+            part_items, key=lambda p: float(np.max(p["preview_local_V"][:, 2]))
         ):
             col = tuple(v / 255.0 for v in p["top_rgba"][:3])
-            P = p["local_V"][:, :2]
+            P = p["preview_local_V"][:, :2]
             ax.add_collection(
                 PolyCollection(
-                    P[p["T"]], facecolors=[col], edgecolors=[col], linewidths=0.1
+                    P[p["preview_T"]], facecolors=[col], edgecolors=[col], linewidths=0.1
                 )
             )
         ax.set_xlim(-8, bed_w + 8)

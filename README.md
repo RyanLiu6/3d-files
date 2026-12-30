@@ -14,6 +14,17 @@ src/printkit/                         generic, project-agnostic Python package
   checking.py                         STL/mesh/3MF verification helpers and Checker
 
 projects/                             one directory per subject hierarchy
+  fate/
+    gae_bolg/                         Fate Gae Bolg 250 mm spear print set (faithful + heroic heads)
+      params.py                       dimensions, scale, detail thresholds, print settings
+      source.py                       source pack + scaled print/assembly meshes + radial variant
+      build.py                        STLs + Bambu 3MF + previews + painting guide
+      painting_guide.py               test-fit / mask map / paint order guide image
+      checks.py                       369-check geometry/detail/assembly/3MF/CLI audit
+      profiles/                       X2D 0.4 mm (default) + 0.2 mm PETG Bambu presets
+      source/                         pinned 1:1 triangle source pack
+      dist/PETG/                      generated STLs, 3MF, previews (committed)
+      README.md                       print workflow, painting and assembly notes
   motor_nuclear/
     baiqi/                            project family
       PLAN.md                         combined nameplate + wing-support plan and history
@@ -37,21 +48,24 @@ presets. Project modules own their geometry, text, profiles, and checks, and
 only call `printkit` for reusable plumbing.
 
 The Baiqi nameplate design is **V1**; published updates are tracked in
-`CHANGELOG.md` instead of bumping the design version.
+`CHANGELOG.md` instead of bumping the design version. The Fate Gae Bolg
+spear is a separate subject and does not affect Baiqi.
 
 ## Usage
 
-Run from the repository root. The nameplate module is a package under
-`projects.motor_nuclear.baiqi`:
+Run from the repository root. Each project module is a package under
+`projects/<subject>/<family>/<module>`:
 
 ```sh
 uv sync
 uv run python -m projects.motor_nuclear.baiqi.nameplate.build
 uv run python -m projects.motor_nuclear.baiqi.nameplate.checks
+uv run python -m projects.fate.gae_bolg.build
+uv run python -m projects.fate.gae_bolg.checks
 uv run pytest
 ```
 
-Outputs are written to `projects/motor_nuclear/baiqi/nameplate/dist/<MATERIAL>/`.
+Outputs are written to `projects/.../dist/<MATERIAL>/`.
 `build.py --no-previews` skips the matplotlib previews.
 
 `pytest` covers the generic `printkit` helpers, 3MF round-trip/determinism,

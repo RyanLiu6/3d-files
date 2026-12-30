@@ -4,6 +4,7 @@ import uuid
 import zipfile
 
 import build123d as b
+import numpy as np
 import pytest
 
 from printkit import bambu3mf
@@ -164,3 +165,41 @@ def test_write_project_is_byte_deterministic(tmp_path):
     bambu3mf.write_project(p1, **kwargs)
     bambu3mf.write_project(p2, **kwargs)
     assert p1.read_bytes() == p2.read_bytes()
+
+
+def test_write_project_accepts_trimesh_with_coarse_preview(tmp_path):
+    from printkit import mesh
+
+    box = b.Solid.make_box(4.0, 4.0, 2.0)
+    V, T = mesh.tessellate(box)
+    Vc = np.array(
+        [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [0.0, 4.0, 0.0], [0.0, 0.0, 2.0]]
+    )
+    Tc = np.array([[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]])
+    plates = [
+        bambu3mf.PlateSpec(
+            name="TriMesh plate",
+            objects=[
+                bambu3mf.ObjectSpec(
+                    name="box",
+                    parts=[bambu3mf.PartSpec("box", mesh.TriMesh(V, T, coarse=(Vc, Tc)))],
+                )
+            ],
+        )
+    ]
+    out = tmp_path / "trimesh.3mf"
+    bambu3mf.write_project(
+        out,
+        plates=plates,
+        profile=_TEST_PROFILE,
+        title="TriMesh test",
+        application="BambuStudio-02.09.02.65",
+        uuid_namespace=_TEST_UUID,
+        build_date="2026-01-01",
+    )
+    parsed = load_bambu_3mf(out)
+    obj = next(iter(parsed["objects"].values()))
+    part = obj["parts"][0]
+    # The mesh in the 3MF is the full-resolution mesh, not the coarse preview.
+    assert len(part["T"]) == len(T)
+    assert part["V"].shape == V.shape

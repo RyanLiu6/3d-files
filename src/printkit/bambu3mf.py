@@ -21,7 +21,6 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import build123d as b
 import numpy as np
 from PIL import Image
 
@@ -360,6 +359,7 @@ def write_project(
             placement = ob.placement
             for part in ob.parts:
                 V, T = mesh.tessellate(part.shape, 0.02, 0.2)
+                Vp, Tp = mesh.preview_tessellate(part.shape, 0.02, 0.2)
                 offset = (
                     part.offset
                     if part.offset is not None
@@ -377,6 +377,8 @@ def write_project(
                         "V": Vlocal,
                         "T": T,
                         "local_V": Vlocal,
+                        "preview_local_V": Vp + np.array([lx, ly, lz]),
+                        "preview_T": Tp,
                         "shape": part.shape,
                         "placement": (lx, ly, lz),
                         "extruder": part.extruder,
@@ -404,7 +406,7 @@ def write_project(
         scene = []
         for obj in pl["objects"]:
             for part in obj["parts"]:
-                moved = part["shape"].moved(b.Location(part["placement"]))
+                moved = mesh.TriMesh(part["preview_local_V"], part["preview_T"])
                 color = tuple(v / 255.0 for v in part["top_rgba"][:3])
                 scene.append((moved, color))
         png_3d = preview.render_png_bytes(scene, 65, -90)
