@@ -2,15 +2,12 @@
     "accel_to_decel_enable": "0",
     "accel_to_decel_factor": "50%",
     "activate_air_filtration": [
-        "1",
-        "0"
+        "1"
     ],
     "additional_cooling_fan_speed": [
-        "0",
-        "70"
+        "0"
     ],
     "additional_fan_full_speed_layer": [
-        "0",
         "0"
     ],
     "alternate_extra_wall": "0",
@@ -55,28 +52,23 @@
     "brim_type": "outer_only",
     "brim_width": "5",
     "chamber_temperatures": [
-        "65",
-        "0"
+        "65"
     ],
     "change_filament_gcode": ";======== X2D filament_change gcode ==========\n;===== 2026/07/29 =====\n\nM620 S[next_filament_id]A B H[next_hotend]\n;M204 S9000\n{if toolchange_count > 1 && (z_hop_types[current_filament_id] == 0 || z_hop_types[current_filament_id] == 3)}\nG17\nG2 Z{z_after_toolchange + 0.4} I0.86 J0.86 P1 F10000 ; spiral lift a little from second lift\n{endif}\n\n;nozzle_change_gcode\n\nG1 Z{max_layer_z + 3.0} F1200\n\nM400\nM106 P1 S0\n\n{if toolchange_count == 2}\n; get travel path for change filament\n;M620.1 X[travel_point_1_x] Y[travel_point_1_y] F21000 P0\n;M620.1 X[travel_point_2_x] Y[travel_point_2_y] F21000 P1\n;M620.1 X[travel_point_3_x] Y[travel_point_3_y] F21000 P2\n{endif}\n\n{if ((filament_type[current_filament_id] == \"PLA\") || (filament_type[current_filament_id] == \"PLA-CF\") || (filament_type[current_filament_id] == \"PETG\")) && (nozzle_diameter_at_nozzle_id[current_nozzle_id] == 0.2)}\nM620.10 A0 F74.8347 L[flush_length] H{nozzle_diameter_at_nozzle_id[current_nozzle_id]} T{flush_temperatures[current_filament_id]} P[old_filament_temp] S1\n{else}\nM620.10 A0 F{flush_volumetric_speeds[current_filament_id]/2.4053*60} L[flush_length] H{nozzle_diameter_at_nozzle_id[current_nozzle_id]} T{flush_temperatures[current_filament_id]} P[old_filament_temp] S1\n{endif}\n\n{if ((filament_type[next_filament_id] == \"PLA\") || (filament_type[next_filament_id] == \"PLA-CF\") || (filament_type[next_filament_id] == \"PETG\")) && (nozzle_diameter_at_nozzle_id[next_nozzle_id] == 0.2)}\nM620.10 A1 F74.8347 L[flush_length] H{nozzle_diameter_at_nozzle_id[next_nozzle_id]} T{flush_temperatures[next_filament_id]} P[new_filament_temp] S1\n{else}\nM620.10 A1 F{flush_volumetric_speeds[next_filament_id]/2.4053*60} L[flush_length] H{nozzle_diameter_at_nozzle_id[next_nozzle_id]} T{flush_temperatures[next_filament_id]} P[new_filament_temp] S1\n{endif}\n\nM620.15 C{new_filament_temp - filament_cooling_before_tower[next_filament_id]}\n\n{if long_retraction_when_cut}\nM620.11 P1 L0 I[current_filament_id] B[current_hotend] E-{retraction_distance_when_cut} F{max((flush_volumetric_speeds[current_filament_id]/2.4053*60), 200)}\n{else}\nM620.11 P0 L0 I[current_filament_id] B[current_hotend] E0\n{endif}\n\n{if long_retraction_when_ec}\nM620.11 K1 I[current_filament_id] B[current_hotend] R{retraction_distance_when_ec} F{max((flush_volumetric_speeds[current_filament_id]/2.4053*60), 200)}\n{else}\nM620.11 K0 I[current_filament_id] B[current_hotend] R0\n{endif}\n\nM620.22 I[next_filament_id] P1    ; enable remote extruder runout auto purge.\n\nT[next_filament_id] H[next_hotend]\n\n;deretract\n{if filament_type[next_filament_id] == \"TPU\"}\n{else}\n{if filament_type[next_filament_id] == \"PA\"}\n;VG1 E1 F{max(new_filament_e_feedrate, 200)}\n;VG1 E1 F{max(new_filament_e_feedrate/2, 100)}\n{else}\n;VG1 E4 F{max(new_filament_e_feedrate, 200)}\n;VG1 E4 F{max(new_filament_e_feedrate/2, 100)}\n{endif}\n{endif}\n\n; VFLUSH_START\n{if flush_length>41.5}\n;VG1 E41.5 F{min(old_filament_e_feedrate,new_filament_e_feedrate)}\n;VG1 E{flush_length-41.5} F{new_filament_e_feedrate}\n{else}\n;VG1 E{flush_length} F{min(old_filament_e_feedrate,new_filament_e_feedrate)}\n{endif}\nSYNC T{ceil(flush_length / 125) * 5}\n; VFLUSH_END\n\nM1002 set_filament_type:{filament_type[next_filament_id]}\n\nM400\nM83\n{if next_filament_id < 255}\nM620.10 R{retract_length_toolchange[filament_map[next_filament_id]-1]}\nM628 S0\n;VM109 S[new_filament_temp]\nM629\nM400\n\n;prime_tower_interface\n{if is_prime_tower_interface && filament_tower_interface_purge_volume !=0}\nG150.1\nM620.13 W0 L{filament_tower_interface_purge_volume} T{filament_tower_interface_print_temp} R0.0\n{endif}\n;prime_tower_interface\n\nM983.3 F{filament_max_volumetric_speed[next_filament_id]/2.4} A0.4 R{retract_length_toolchange[filament_map[next_filament_id]-1]}\n\nM400\n\nG1 Z{max_layer_z + 3.0} F3000\n\n{else}\nG1 X[x_after_toolchange] Y[y_after_toolchange] Z[z_after_toolchange] F12000\n{endif}\n\n\nM621 S[next_filament_id]A B\n\nM622.1 S0 ;for prev version, default skip\nM1002 judge_flag powerloss_resume_flag\nM622 J1\nM983.3 F{filament_max_volumetric_speed[next_filament_id]/2.4} A0.4 R{retract_length_toolchange[filament_map[next_filament_id]-1]}\nM400\nG1 Z{max_layer_z + 3.0} F3000\nM1002 set_flag powerloss_resume_flag=0\nM623\n\nM620.6 I[next_filament_id] H[next_hotend] W1 ;enable ams air printing detect\n\n{if (filament_type[next_filament_id] == \"TPU\")}\nM1015.3 S1 H{nozzle_diameter_at_nozzle_id[next_nozzle_id]};enable tpu clog detect\n{else}\nM1015.3 S0;disable tpu clog detect\n{endif}\n\n{if (filament_type[next_filament_id] == \"PLA\") ||  (filament_type[next_filament_id] == \"PETG\")\n ||  (filament_type[next_filament_id] == \"PLA-CF\")  ||  (filament_type[next_filament_id] == \"PETG-CF\")}\nM1015.4 S1 K1 H{nozzle_diameter_at_nozzle_id[next_nozzle_id]} ;enable E air printing detect\n{else}\nM1015.4 S0 K0 H{nozzle_diameter_at_nozzle_id[next_nozzle_id]} ;disable E air printing detect\n{endif}\n\n{if layer_z <= (initial_layer_print_height + 0.001)}\nM204 S[initial_layer_acceleration]\n{else}\nM204 S[travel_acceleration]\n{endif}\n\nG1 Y256 F18000\n\n\n{if (overall_chamber_temperature < 40)}\n{if (layer_num + 1 <= close_additional_fan_first_x_layers[next_filament_id])}\n    M106 P2 S{first_x_layer_fan_speed[next_filament_id]*255.0/100.0 };set first x_layer fan\n    M106 P10 S{first_x_layer_fan_speed[next_filament_id]*255.0/100.0 };set first x_layer fan\n{elsif (layer_num + 1 < additional_fan_full_speed_layer[next_filament_id] && additional_fan_full_speed_layer[next_filament_id] > close_additional_fan_first_x_layers[next_filament_id])}\n    M106 P2 S{(first_x_layer_fan_speed[next_filament_id] + (additional_cooling_fan_speed[next_filament_id] - first_x_layer_fan_speed[next_filament_id]) * (layer_num + 1 - close_additional_fan_first_x_layers[next_filament_id]) / max(additional_fan_full_speed_layer[next_filament_id] - close_additional_fan_first_x_layers[next_filament_id], 1)) * 255.0/100.0}\n    M106 P10 S{(first_x_layer_fan_speed[next_filament_id] + (additional_cooling_fan_speed[next_filament_id] - first_x_layer_fan_speed[next_filament_id]) * (layer_num + 1 - close_additional_fan_first_x_layers[next_filament_id]) / max(additional_fan_full_speed_layer[next_filament_id] - close_additional_fan_first_x_layers[next_filament_id], 1)) * 255.0/100.0}\n{else}\n    {if (min_vitrification_temperature <= 50)}\n        {if (nozzle_diameter_at_nozzle_id[current_nozzle_id] == 0.2)}\n            M142 P1 R30 S40 U{max_additional_fan/100.0} V1.0 O45; set PLA/TPU ND0.2 chamber autocooling\n        {else}\n            M142 P1 R30 S40 U{max_additional_fan/100.0} V1.0 O45; set PLA/TPU ND0.4 chamber autocooling\n        {endif}\n    {else}\n        {if (!is_all_bbl_filament)}\n            M142 P1 R40 S45 U{max_additional_fan/100.0} V0.5 O50; set third-party PETG chamber \n        {else}\n            {if (nozzle_diameter_at_nozzle_id[current_nozzle_id] == 0.2)}\n                M142 P1 R45 S50 U{max_additional_fan/100.0} V0.5 O50; set PETG ND0.2 chamber autocooling\n            {else}\n                M142 P1 R50 S55 U{max_additional_fan/100.0} V0.5 O55; set PETG ND0.4 chamber autocooling\n            {endif}\n        {endif}\n    {endif}\n{endif}\n{endif}\n;not set fan changing filament\n",
     "circle_compensation_manual_offset": "0",
     "circle_compensation_speed": [
-        "200",
         "200"
     ],
     "close_additional_fan_first_x_layers": [
-        "3",
-        "1"
+        "3"
     ],
     "close_fan_the_first_x_layers": [
-        "3",
-        "1"
+        "3"
     ],
     "close_optional_fan_first_x_layers": [
         "1"
     ],
     "complete_print_exhaust_fan_speed": [
-        "70",
         "70"
     ],
     "conformal_hub_radius": "0",
@@ -87,41 +79,32 @@
     "conformal_ray_count": "0",
     "conformal_stagger": "none",
     "cool_plate_temp": [
-        "0",
-        "35"
+        "0"
     ],
     "cool_plate_temp_initial_layer": [
-        "0",
-        "35"
+        "0"
     ],
     "cooling_filter_enabled": "0",
     "cooling_perimeter_transition_distance": [
-        "10",
         "10"
     ],
     "cooling_slowdown_logic": [
-        "uniform_cooling",
         "uniform_cooling"
     ],
     "counter_coef_1": [
-        "0",
         "0"
     ],
     "counter_coef_2": [
-        "0.0124",
-        "0.0025"
+        "0.0124"
     ],
     "counter_coef_3": [
-        "0.0241",
-        "0.014"
+        "0.0241"
     ],
     "counter_limit_max": [
-        "0.3341",
-        "0.076"
+        "0.3341"
     ],
     "counter_limit_min": [
-        "0.0241",
-        "0.014"
+        "0.0241"
     ],
     "counterbore_hole_bridging": "none",
     "cross_part_color_penetration": "1",
@@ -136,7 +119,6 @@
     ],
     "default_ams_type": "-1",
     "default_filament_colour": [
-        "",
         ""
     ],
     "default_filament_profile": [
@@ -162,18 +144,15 @@
     "detect_overhang_wall": "1",
     "detect_thin_wall": "0",
     "diameter_limit": [
-        "50",
         "50"
     ],
     "different_settings_to_system": [
         "bottom_shell_layers;brim_type;enable_support;prime_tower_infill_gap;prime_tower_rib_wall;sparse_infill_density;sparse_infill_pattern;top_shell_layers;wall_loops",
         "",
-        "",
         ""
     ],
     "draft_shield": "disabled",
     "during_print_exhaust_fan_speed": [
-        "70",
         "70"
     ],
     "effect_plate_temp": [
@@ -199,7 +178,6 @@
     "enable_mixed_color_sublayer": "0",
     "enable_order_independent_overlap_carving": "0",
     "enable_overhang_bridge_fan": [
-        "1",
         "1"
     ],
     "enable_overhang_speed": [
@@ -212,22 +190,19 @@
     ],
     "enable_pre_heating": "1",
     "enable_pressure_advance": [
-        "0",
         "0"
     ],
-    "enable_prime_tower": "1",
+    "enable_prime_tower": "0",
     "enable_support": "0",
     "enable_support_ironing": "0",
     "enable_tower_interface_features": "1",
     "enable_wrapping_detection": "0",
     "enforce_support_layers": "0",
     "eng_plate_temp": [
-        "90",
-        "55"
+        "90"
     ],
     "eng_plate_temp_initial_layer": [
-        "90",
-        "55"
+        "90"
     ],
     "ensure_vertical_shell_thickness": "enabled",
     "exclude_object": "1",
@@ -292,17 +267,14 @@
         "Bowden Standard,Bowden High Flow,Bowden E3D High Flow"
     ],
     "fan_cooling_layer_time": [
-        "30",
-        "100"
+        "30"
     ],
     "fan_direction": "both",
     "fan_max_speed": [
-        "60",
-        "100"
+        "60"
     ],
     "fan_min_speed": [
-        "10",
-        "100"
+        "10"
     ],
     "farthest_point_timelapse": "1",
     "filament_adaptive_volumetric_speed": [
@@ -311,25 +283,12 @@
         "0",
         "0",
         "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0"
     ],
     "filament_adhesiveness_category": [
-        "200",
-        "100"
+        "200"
     ],
     "filament_bridge_speed": [
-        "25",
-        "25",
-        "25",
-        "25",
-        "25",
-        "25",
         "25",
         "25",
         "25",
@@ -338,23 +297,18 @@
         "25"
     ],
     "filament_change_length": [
-        "10",
-        "5"
+        "10"
     ],
     "filament_change_length_nc": [
-        "10",
         "10"
     ],
     "filament_colour": [
-        "#FFFFFF",
-        "#4A90D9"
+        "#FFFFFF"
     ],
     "filament_colour_type": [
-        "1",
         "1"
     ],
     "filament_contact_safe": [
-        "1",
         "1"
     ],
     "filament_cooling_before_tower": [
@@ -363,29 +317,15 @@
         "10",
         "10",
         "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
         "10"
     ],
     "filament_cost": [
-        "15.99",
         "15.99"
     ],
     "filament_density": [
-        "1.04",
-        "1.26"
+        "1.04"
     ],
     "filament_deretraction_speed": [
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil",
         "nil",
         "nil",
@@ -396,20 +336,13 @@
     "filament_dev_ams_drying_ams_limitations": [
         "1",
         "2",
-        "3",
-        "1",
-        "0",
-        "2"
+        "3"
     ],
     "filament_dev_ams_drying_heat_distortion_temperature": [
         "90",
         "90",
         "90",
-        "90",
-        "45",
-        "45",
-        "60",
-        "60"
+        "90"
     ],
     "filament_dev_ams_drying_temperature": [
         "65",
@@ -419,15 +352,7 @@
         "80",
         "80",
         "75",
-        "75",
-        "45",
-        "45",
-        "45",
-        "45",
-        "55",
-        "55",
-        "55",
-        "55"
+        "75"
     ],
     "filament_dev_ams_drying_time": [
         "12",
@@ -437,48 +362,30 @@
         "8.0",
         "8.0",
         "12",
-        "12",
-        "12",
-        "12",
-        "12",
-        "12",
-        "12",
-        "12",
-        "12",
         "12"
     ],
     "filament_dev_chamber_drying_bed_temperature": [
-        "90.0",
-        "70"
+        "90.0"
     ],
     "filament_dev_chamber_drying_time": [
-        "12.0",
         "12.0"
     ],
     "filament_dev_drying_cooling_temperature": [
-        "75",
-        "45"
+        "75"
     ],
     "filament_dev_drying_softening_temperature": [
         "80",
         "80",
         "95",
-        "95",
-        "50",
-        "50",
-        "65",
-        "65"
+        "95"
     ],
     "filament_diameter": [
-        "1.75",
         "1.75"
     ],
     "filament_diameter_map": [
-        "0.4",
         "0.4"
     ],
     "filament_emission_safe": [
-        "1",
         "1"
     ],
     "filament_enable_overhang_speed": [
@@ -487,29 +394,15 @@
         "1",
         "1",
         "1",
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
         "1"
     ],
     "filament_end_gcode": [
-        "; filament end gcode \n\n",
         "; filament end gcode \n\n"
     ],
     "filament_extruder_compatibility": [
-        "24",
-        "0"
+        "24"
     ],
     "filament_extruder_variant": [
-        "Direct Drive Standard",
-        "Direct Drive High Flow",
-        "Direct Drive E3D High Flow",
-        "Bowden Standard",
-        "Bowden High Flow",
-        "Bowden E3D High Flow",
         "Direct Drive Standard",
         "Direct Drive High Flow",
         "Direct Drive E3D High Flow",
@@ -523,21 +416,9 @@
         "0.95",
         "0.95",
         "0.95",
-        "0.95",
-        "0.98",
-        "0.98",
-        "0.98",
-        "0.98",
-        "0.98",
-        "0.98"
+        "0.95"
     ],
     "filament_flush_temp": [
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0",
         "0",
         "0",
@@ -546,7 +427,6 @@
         "0"
     ],
     "filament_flush_temp_fast": [
-        "0",
         "0"
     ],
     "filament_flush_volumetric_speed": [
@@ -555,32 +435,21 @@
         "0",
         "0",
         "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0"
     ],
     "filament_idle_travel_cooling_enabled": [
-        "1",
         "1"
     ],
     "filament_ids": [
-        "GFB00",
-        "GFA00"
+        "GFB00"
     ],
     "filament_ingredients_safe": [
-        "1",
         "1"
     ],
     "filament_is_mixed": [
-        "0",
         "0"
     ],
     "filament_is_support": [
-        "0",
         "0"
     ],
     "filament_long_retractions_when_cut": [
@@ -589,85 +458,55 @@
         "nil",
         "nil",
         "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil"
     ],
     "filament_long_retractions_when_ec": [
-        "nil",
         "nil"
     ],
     "filament_map": [
-        "1",
-        "2"
+        "1"
     ],
-    "filament_map_mode": "Manual",
+    "filament_map_mode": "Auto For Flush",
     "filament_max_volumetric_speed": [
         "16",
         "25",
         "40",
         "16",
         "18",
-        "18",
-        "21",
-        "40",
-        "40",
-        "21",
-        "30",
-        "21"
+        "18"
     ],
     "filament_metal_stickiness": [
-        "None",
         "None"
     ],
     "filament_minimal_purge_on_wipe_tower": [
-        "15",
         "15"
     ],
     "filament_mixed_components": [
-        "",
         ""
     ],
     "filament_mixed_gradient": [
-        "0",
         "0"
     ],
     "filament_mixed_gradient_curve": [
-        "",
         ""
     ],
     "filament_mixed_gradient_per_part": [
-        "0",
         "0"
     ],
     "filament_mixed_gradient_range": [
-        "",
         ""
     ],
     "filament_mixed_sublayer_ratios": [
-        "",
         ""
     ],
     "filament_multi_colour": [
-        "#FFFFFF",
-        "#4A90D9"
+        "#FFFFFF"
     ],
     "filament_notes": "",
     "filament_nozzle_map": [
-        "1",
-        "2"
+        "1"
     ],
     "filament_overhang_1_4_speed": [
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0",
         "0",
         "0",
@@ -681,21 +520,9 @@
         "50",
         "50",
         "50",
-        "50",
-        "50",
-        "50",
-        "50",
-        "50",
-        "50",
         "50"
     ],
     "filament_overhang_3_4_speed": [
-        "30",
-        "30",
-        "30",
-        "30",
-        "30",
-        "30",
         "30",
         "30",
         "30",
@@ -709,21 +536,9 @@
         "10",
         "10",
         "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
         "10"
     ],
     "filament_overhang_totally_speed": [
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
         "10",
         "10",
         "10",
@@ -737,12 +552,6 @@
         "0",
         "0",
         "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0"
     ],
     "filament_pre_cooling_temperature_nc": [
@@ -751,16 +560,9 @@
         "0",
         "0",
         "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0"
     ],
     "filament_pre_heating_enabled": [
-        "1",
         "1"
     ],
     "filament_preheat_temperature_delta": [
@@ -769,37 +571,21 @@
         "10",
         "10",
         "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
         "10"
     ],
     "filament_prime_tower_speed_factor_curve": [
-        "",
         ""
     ],
     "filament_prime_volume": [
-        "45",
-        "30"
+        "45"
     ],
     "filament_prime_volume_nc": [
-        "60",
         "60"
     ],
     "filament_printable": [
-        "3",
         "3"
     ],
     "filament_ramming_travel_time": [
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0",
         "0",
         "0",
@@ -813,21 +599,9 @@
         "0",
         "0",
         "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0"
     ],
     "filament_ramming_volumetric_speed": [
-        "-1",
-        "-1",
-        "-1",
-        "-1",
-        "-1",
-        "-1",
         "-1",
         "-1",
         "-1",
@@ -841,21 +615,9 @@
         "-1",
         "-1",
         "-1",
-        "-1",
-        "-1",
-        "-1",
-        "-1",
-        "-1",
-        "-1",
         "-1"
     ],
     "filament_retract_before_wipe": [
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil",
         "nil",
         "nil",
@@ -869,16 +631,9 @@
         "14",
         "14",
         "14",
-        "14",
-        "14",
-        "14",
-        "14",
-        "14",
-        "14",
         "14"
     ],
     "filament_retract_length_toolchange": [
-        "nil",
         "nil"
     ],
     "filament_retract_restart_extra": [
@@ -887,25 +642,12 @@
         "nil",
         "nil",
         "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil"
     ],
     "filament_retract_restart_extra_toolchange": [
-        "nil",
         "nil"
     ],
     "filament_retract_when_changing_layer": [
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil",
         "nil",
         "nil",
@@ -919,16 +661,9 @@
         "10",
         "10",
         "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
-        "10",
         "10"
     ],
     "filament_retraction_distances_when_ec": [
-        "nil",
         "nil"
     ],
     "filament_retraction_length": [
@@ -937,21 +672,9 @@
         "0.4",
         "nil",
         "nil",
-        "nil",
-        "0.4",
-        "0.4",
-        "0.4",
-        "3",
-        "3",
-        "3"
+        "nil"
     ],
     "filament_retraction_minimum_travel": [
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil",
         "nil",
         "nil",
@@ -965,28 +688,18 @@
         "nil",
         "nil",
         "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil"
     ],
     "filament_scarf_gap": [
-        "0%",
         "0%"
     ],
     "filament_scarf_height": [
-        "10%",
         "10%"
     ],
     "filament_scarf_length": [
-        "10",
         "10"
     ],
     "filament_scarf_seam_type": [
-        "none",
         "none"
     ],
     "filament_self_index": [
@@ -995,73 +708,48 @@
         "1",
         "1",
         "1",
-        "1",
-        "2",
-        "2",
-        "2",
-        "2",
-        "2",
-        "2"
+        "1"
     ],
     "filament_settings_id": [
-        "Bambu ABS @BBL X2D 0.4 nozzle",
-        "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+        "Bambu ABS @BBL X2D 0.4 nozzle"
     ],
     "filament_shrink": [
-        "100%",
         "100%"
     ],
     "filament_soluble": [
-        "0",
         "0"
     ],
     "filament_start_gcode": [
-        "; filament start gcode\n",
         "; filament start gcode\n"
     ],
     "filament_tower_interface_pre_extrusion_dist": [
-        "10",
         "10"
     ],
     "filament_tower_interface_pre_extrusion_length": [
-        "0",
         "0"
     ],
     "filament_tower_interface_print_temp": [
-        "270",
-        "220"
+        "270"
     ],
     "filament_tower_interface_purge_volume": [
-        "20",
         "20"
     ],
     "filament_tower_ironing_area": [
-        "4",
         "4"
     ],
     "filament_type": [
-        "ABS",
-        "PLA"
+        "ABS"
     ],
     "filament_velocity_adaptation_factor": [
-        "1",
         "1"
     ],
     "filament_vendor": [
-        "Bambu Lab",
         "Bambu Lab"
     ],
     "filament_volume_map": [
-        "0",
         "0"
     ],
     "filament_wipe": [
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
         "1",
         "1",
         "1",
@@ -1075,12 +763,6 @@
         "1",
         "1",
         "1",
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
         "1"
     ],
     "filament_z_hop": [
@@ -1089,21 +771,9 @@
         "nil",
         "nil",
         "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
-        "nil",
         "nil"
     ],
     "filament_z_hop_types": [
-        "Spiral Lift",
-        "Spiral Lift",
-        "Spiral Lift",
-        "Spiral Lift",
-        "Spiral Lift",
-        "Spiral Lift",
         "Spiral Lift",
         "Spiral Lift",
         "Spiral Lift",
@@ -1121,14 +791,12 @@
         "0"
     ],
     "first_x_layer_fan_speed": [
-        "0",
-        "40"
+        "0"
     ],
     "first_x_layer_optional_fan_speed": [
         "40"
     ],
     "first_x_layer_part_fan_speed": [
-        "0",
         "0"
     ],
     "flush_into_infill": "0",
@@ -1144,23 +812,14 @@
     ],
     "flush_volumes_matrix": [
         "0",
-        "280",
-        "280",
-        "0",
-        "0",
-        "280",
-        "280",
         "0"
     ],
     "flush_volumes_vector": [
-        "140",
-        "140",
         "140",
         "140"
     ],
     "from": "project",
     "full_fan_speed_layer": [
-        "0",
         "0"
     ],
     "fuzzy_skin": "none",
@@ -1192,33 +851,26 @@
     "has_scarf_joint_seam": "0",
     "head_wrap_detect_zone": [],
     "hole_coef_1": [
-        "0",
         "0"
     ],
     "hole_coef_2": [
-        "-0.0008",
-        "-0.0028"
+        "-0.0008"
     ],
     "hole_coef_3": [
-        "0.1319",
-        "0.12"
+        "0.1319"
     ],
     "hole_limit_max": [
-        "0.1319",
-        "0.12"
+        "0.1319"
     ],
     "hole_limit_min": [
-        "0.1119",
-        "0.05"
+        "0.1119"
     ],
     "host_type": "octoprint",
     "hot_plate_temp": [
-        "90",
-        "55"
+        "90"
     ],
     "hot_plate_temp_initial_layer": [
-        "90",
-        "55"
+        "90"
     ],
     "hotend_cooling_rate": [
         "2",
@@ -1245,8 +897,7 @@
         "1.5"
     ],
     "impact_strength_z": [
-        "7.4",
-        "13.8"
+        "7.4"
     ],
     "independent_support_layer_height": "1",
     "infill_combination": "0",
@@ -1258,7 +909,6 @@
     "infill_shift_step": "0.4",
     "infill_wall_overlap": "15%",
     "inherits_group": [
-        "",
         "",
         "",
         ""
@@ -1338,7 +988,6 @@
     ],
     "ironing_direction": "45",
     "ironing_fan_speed": [
-        "-1",
         "-1"
     ],
     "ironing_flow": "10%",
@@ -1362,12 +1011,6 @@
         "0"
     ],
     "long_retractions_when_ec": [
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
-        "1",
         "1",
         "1",
         "1",
@@ -1628,7 +1271,6 @@
     "multi_nozzle_diameter_mode": "0",
     "name": "project_settings",
     "no_slow_down_for_cooling_on_outwalls": [
-        "0",
         "0"
     ],
     "nozzle_diameter": [
@@ -1650,13 +1292,7 @@
         "270",
         "270",
         "270",
-        "270",
-        "220",
-        "220",
-        "220",
-        "220",
-        "220",
-        "220"
+        "270"
     ],
     "nozzle_temperature_initial_layer": [
         "260",
@@ -1664,21 +1300,13 @@
         "260",
         "260",
         "260",
-        "260",
-        "220",
-        "220",
-        "220",
-        "220",
-        "220",
-        "220"
+        "260"
     ],
     "nozzle_temperature_range_high": [
-        "280",
-        "240"
+        "280"
     ],
     "nozzle_temperature_range_low": [
-        "240",
-        "190"
+        "240"
     ],
     "nozzle_volume": [
         "92",
@@ -1755,15 +1383,12 @@
         "10"
     ],
     "overhang_fan_speed": [
-        "80",
-        "100"
+        "80"
     ],
     "overhang_fan_threshold": [
-        "25%",
-        "50%"
+        "25%"
     ],
     "overhang_threshold_participating_cooling": [
-        "95%",
         "95%"
     ],
     "overhang_totally_speed": [
@@ -1781,12 +1406,6 @@
         "0",
         "0",
         "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
-        "0",
         "0"
     ],
     "periodic_modifier": "0",
@@ -1798,13 +1417,11 @@
     ],
     "post_process": [],
     "pre_start_fan_time": [
-        "0",
         "0"
     ],
     "precise_outer_wall": "0",
     "precise_z_height": "0",
     "pressure_advance": [
-        "0.02",
         "0.02"
     ],
     "prime_tower_acceleration": "0",
@@ -1906,12 +1523,10 @@
     "raft_layers": "0",
     "reduce_crossing_wall": "0",
     "reduce_fan_stop_start_freq": [
-        "1",
         "1"
     ],
     "reduce_infill_retraction_mode": "Auto",
     "required_nozzle_HRC": [
-        "3",
         "3"
     ],
     "resolution": "0.012",
@@ -1985,12 +1600,6 @@
         "3",
         "4",
         "4",
-        "4",
-        "3",
-        "3",
-        "3",
-        "4",
-        "4",
         "4"
     ],
     "retraction_length": [
@@ -2046,20 +1655,12 @@
     "slice_closing_radius": "0.049",
     "slicing_mode": "regular",
     "slow_down_for_layer_cooling": [
-        "1",
         "1"
     ],
     "slow_down_layer_time": [
-        "12",
-        "4"
+        "12"
     ],
     "slow_down_min_speed": [
-        "20",
-        "20",
-        "20",
-        "20",
-        "20",
-        "20",
         "20",
         "20",
         "20",
@@ -2168,12 +1769,10 @@
     ],
     "sub_top_surface_pattern": "monotonic",
     "supertack_plate_temp": [
-        "0",
-        "40"
+        "0"
     ],
     "supertack_plate_temp_initial_layer": [
-        "0",
-        "40"
+        "0"
     ],
     "support_air_filtration": "0",
     "support_angle": "0",
@@ -2229,16 +1828,13 @@
     "symmetric_infill_y_axis": "0",
     "sync_auxiliary_fan_to_second_fan": "0",
     "temperature_vitrification": [
-        "100",
-        "45"
+        "100"
     ],
     "template_custom_gcode": "",
     "textured_plate_temp": [
-        "90",
         "90"
     ],
     "textured_plate_temp_initial_layer": [
-        "90",
         "90"
     ],
     "thick_bridges": "0",
@@ -2342,12 +1938,6 @@
         "80%"
     ],
     "volumetric_speed_coefficients": [
-        "0 0 0 0 0 0",
-        "0 0 0 0 0 0",
-        "0 0 0 0 0 0",
-        "0 0 0 0 0 0",
-        "0 0 0 0 0 0",
-        "0 0 0 0 0 0",
         "0 0 0 0 0 0",
         "0 0 0 0 0 0",
         "0 0 0 0 0 0",

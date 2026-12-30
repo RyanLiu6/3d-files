@@ -1,12 +1,14 @@
-"""Nameplate: pocketed plaque plate (rim), separate glue-on letters, PLA carriers, plug hub, test plate."""
+"""Nameplate: contour-engraved plate, keyed ink-only letter tiles, plug hub."""
 
 from __future__ import annotations
 
-from itertools import combinations
+import math
+from dataclasses import dataclass
+from functools import lru_cache
 
 import build123d as b
 from shapely import affinity
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import nearest_points, unary_union
 
 from printkit import glyphs
@@ -14,7 +16,7 @@ from printkit.geometry import (
     box_at,
     extrude_geom,
     faces_from_geom,
-    polygon_face,
+    max_inscribed_diameter,
     rounded_rect_face,
     rounded_rect_points,
     to_bed,
@@ -25,104 +27,269 @@ from .peg import peg_axis_part
 
 
 # ----------------------------------------------------------- geometry ------
-def letter_pockets() -> dict[str, object]:
-    """Rough registration pockets in plate-layout XY (same frame as text_layout).
+def _polygons(geom) -> list[Polygon]:
+    """Extract non-empty Polygon parts from a shapely geometry."""
+    if geom is None or geom.is_empty:
+        return []
+    if geom.geom_type == "Polygon":
+        return [geom]
+    if geom.geom_type in ("MultiPolygon", "GeometryCollection"):
+        out: list[Polygon] = []
+        for g in geom.geoms:
+            out.extend(_polygons(g))
+        return out
+    return []
 
-    Each glyph island is offset outward by POCKET_CLEARANCE, then all islands
-    are unioned; the plate cuts these silhouettes POCKET_DEPTH into its front
-    face. The clearance makes placement forgiving and easy to drop in after
-    painting.
-    """
-    layout = text_layout()
-    out = {}
-    for key in ("title", "name"):
-        geom = layout[key]
-        polys = [geom] if geom.geom_type == "Polygon" else list(geom.geoms)
-        buffered = [p.buffer(params.POCKET_CLEARANCE, quad_segs=10) for p in polys]
-        # Hidden bottom-layer bridges must sit inside the pocket cut too.
-        merged = unary_union([*buffered, *letter_bridges()[key]])
-        # Fill interior uncut islands narrower than the printable minimum so
-        # the pocket does not leave sub-nozzle slivers or fragile posts.
-        cleaned = []
-        for poly in ([merged] if merged.geom_type == "Polygon" else list(merged.geoms)):
-            holes = []
-            for ring in poly.interiors:
-                island = Polygon(ring)
-                if island.buffer(
-                    -params.POCKET_MIN_ISLAND_WIDTH / 2.0, quad_segs=10
-                ).is_empty:
-                    continue  # narrower than threshold: include in pocket cut
-                holes.append(ring.coords)
-            cleaned.append(Polygon(poly.exterior.coords, holes))
-        out[key] = unary_union(cleaned)
+
+@dataclass(frozen=True)
+class LetterTile:
+    """One printable ink-only letter tile in layout XY (z = thickness)."""
+
+    row: str
+    char: str
+    ink: Polygon | MultiPolygon  # glyph ink with counter holes preserved
+    bridge: Polygon | None  # hidden 走+己 bridge for 起 (bottom layers only)
+    key_xy: tuple[float, float]  # off-centre alignment boss/hole centre
+
+    @property
+    def footprint(self):
+        """Seat footprint: ink plus hidden bridge when present."""
+        if self.bridge is None:
+            return self.ink
+        return unary_union([self.ink, self.bridge])
+
+
+@lru_cache(maxsize=1)
+def _glyph_rows() -> dict[str, tuple[tuple[str, Polygon | MultiPolygon], ...]]:
+    title_z, name_z = params.row_centers_z()
+    out: dict[str, tuple[tuple[str, Polygon | MultiPolygon], ...]] = {}
+    for key, text, h, track, z in (
+        ("title", params.TITLE, params.TITLE_GLYPH_H, params.TITLE_TRACK, title_z),
+        ("name", params.NAME, params.NAME_GLYPH_H, params.NAME_TRACK, name_z),
+    ):
+        items = []
+        for ch, geom in glyphs.layout_row_glyphs(text, h, track, params.font()):
+            geom = glyphs.fill_small_counters(geom, params.MIN_COUNTER_D)
+            items.append((ch, affinity.translate(geom, yoff=z)))
+        out[key] = tuple(items)
     return out
 
 
 def text_layout() -> dict:
-    """Row geometries in plate-local XY (x = width, y = height from bottom).
-
-    Counters narrower than MIN_COUNTER_D are filled before pocket/letter
-    generation so letters and pockets stay identical and FDM-printable.
-    """
-    title_z, name_z = params.row_centers_z()
-    title = affinity.translate(
-        glyphs.fill_small_counters(
-            glyphs.layout_row(
-                params.TITLE,
-                params.TITLE_GLYPH_H,
-                params.TITLE_TRACK,
-                params.font(),
-            ),
-            params.MIN_COUNTER_D,
-        ),
-        yoff=title_z,
-    )
-    name = affinity.translate(
-        glyphs.fill_small_counters(
-            glyphs.layout_row(
-                params.NAME,
-                params.NAME_GLYPH_H,
-                params.NAME_TRACK,
-                params.font(),
-            ),
-            params.MIN_COUNTER_D,
-        ),
-        yoff=name_z,
-    )
-    return {"title": title, "name": name, "title_z": title_z, "name_z": name_z}
-
-
-def letter_bridges() -> dict[str, list[Polygon]]:
-    """Bottom-layer bridges joining glyph islands closer than MAX_GAP.
-
-    Currently bridges the two islands of ``起`` (走 + 己, 0.516 mm apart) so
-    the character is one physical piece after the PLA carrier is peeled.
-    """
-    layout = text_layout()
-    out: dict[str, list[Polygon]] = {}
+    """Row geometries in plate-local XY (x = width, y = height from bottom)."""
+    glyph_rows = _glyph_rows()
+    out = {}
     for key in ("title", "name"):
-        geom = layout[key]
-        polys = [geom] if geom.geom_type == "Polygon" else list(geom.geoms)
-        bridges = []
-        for a, b in combinations(polys, 2):
-            if a.distance(b) <= params.LETTER_BRIDGE_MAX_GAP:
-                pa, pb = nearest_points(a, b)
-                bridges.append(
-                    LineString([pa, pb]).buffer(
-                        params.LETTER_BRIDGE_WIDTH / 2.0, quad_segs=8
-                    )
-                )
-        out[key] = bridges
+        geom = unary_union([g for _, g in glyph_rows[key]])
+        if geom.geom_type == "Polygon":
+            geom = MultiPolygon([geom])
+        out[key] = geom
+    title_z, name_z = params.row_centers_z()
+    out["title_z"] = title_z
+    out["name_z"] = name_z
     return out
 
 
-def _letters_extruded(key: str, z0: float = 0.0) -> b.Shape:
-    """Letter row extruded at z0, with bottom-only bridges joining close islands."""
-    geom = extrude_geom(text_layout()[key], params.LETTER_T, z0=z0)
-    for bridge in letter_bridges()[key]:
-        bridge_solid = extrude_geom(bridge, params.LETTER_BRIDGE_T, z0=z0)
-        geom = geom.fuse(bridge_solid).clean()
-    return geom
+def _bridge_between(a: Polygon, b: Polygon) -> Polygon:
+    """Rectangular bottom bridge between the nearest points of two glyph pieces."""
+    pa, pb = nearest_points(a, b)
+    dx, dy = pb.x - pa.x, pb.y - pa.y
+    length = math.hypot(dx, dy)
+    if length < 1e-9:
+        raise ValueError("cannot bridge coincident glyph pieces")
+    ux, uy = dx / length, dy / length
+    ext = params.BRIDGE_OVERLAP
+    p0 = (pa.x - ux * ext, pa.y - uy * ext)
+    p1 = (pb.x + ux * ext, pb.y + uy * ext)
+    return LineString([p0, p1]).buffer(
+        params.BRIDGE_W / 2.0,
+        cap_style="flat",
+        join_style="mitre",
+        quad_segs=4,
+    )
+
+
+def _connect_components(components: list[Polygon]) -> Polygon | None:
+    """Bridge disconnected glyph components into one tile footprint."""
+    if len(components) < 2:
+        return None
+    connected = [components[0]]
+    pending = list(components[1:])
+    bridges: list[Polygon] = []
+    while pending:
+        best = None
+        for a in connected:
+            for b_i, b in enumerate(pending):
+                d = a.distance(b)
+                if best is None or d < best[0]:
+                    best = (d, a, b_i)
+        if best is None:
+            break
+        _d, a, b_i = best
+        b = pending.pop(b_i)
+        bridges.append(_bridge_between(a, b))
+        connected.append(b)
+    geom = unary_union(bridges)
+    if geom.geom_type == "Polygon":
+        return geom
+    return unary_union(_polygons(geom))
+
+
+def _find_key_xy(ink: Polygon | MultiPolygon) -> tuple[float, float]:
+    """Pick an off-centre solid-ink point with wall for the hidden key hole."""
+    radius = params.KEY_HOLE_D / 2.0 + params.KEY_WALL_MIN
+    eroded = ink.buffer(-radius, quad_segs=12)
+    if eroded.is_empty:
+        raise ValueError("no solid ink area large enough for alignment key")
+    cx = ink.centroid.x
+    minx, miny, maxx, maxy = eroded.bounds
+    step = params.KEY_GRID_STEP
+    nx = int(math.floor((maxx - minx) / step)) + 1
+    ny = int(math.floor((maxy - miny) / step)) + 1
+    best_x = best_y = None
+    best_score = (-1.0, -1e9, -1e9)
+    for iy in range(ny):
+        y = miny + iy * step
+        for ix in range(nx):
+            x = minx + ix * step
+            pt = Point(x, y)
+            if not eroded.contains(pt):
+                continue
+            score = (abs(x - cx), -y, -x)
+            if score > best_score:
+                best_score = score
+                best_x, best_y = x, y
+    if best_x is None:
+        pt = eroded.representative_point()
+        best_x, best_y = pt.x, pt.y
+    return float(best_x), float(best_y)
+
+
+@lru_cache(maxsize=1)
+def letter_tiles() -> dict[str, tuple[LetterTile, ...]]:
+    """The five ink-only letter tiles: 天/暴/星 (title), 白/起 (name)."""
+    out: dict[str, tuple[LetterTile, ...]] = {}
+    for row in ("title", "name"):
+        tiles = []
+        for ch, geom in _glyph_rows()[row]:
+            parts = _polygons(geom)
+            if not parts:
+                continue
+            bridge = _connect_components(parts)
+            tiles.append(
+                LetterTile(
+                    row=row,
+                    char=ch,
+                    ink=geom,
+                    bridge=bridge,
+                    key_xy=_find_key_xy(geom),
+                )
+            )
+        out[row] = tuple(tiles)
+    return out
+
+
+def _buffered_pocket(footprint) -> Polygon:
+    """Pocket cutter: footprint + clearance, with only large counter islands kept."""
+    buffered = footprint.buffer(
+        params.TILE_CLEARANCE, quad_segs=params.TILE_QUAD_SEGS
+    )
+    parts = _polygons(buffered)
+    if not parts:
+        raise ValueError("empty pocket footprint")
+    kept: list[Polygon] = []
+    for p in parts:
+        islands = [
+            ring
+            for ring in p.interiors
+            if max_inscribed_diameter(Polygon(ring)) >= params.POCKET_MIN_ISLAND_D
+        ]
+        kept.append(Polygon(p.exterior, islands))
+    return kept[0] if len(kept) == 1 else unary_union(kept)
+
+
+@lru_cache(maxsize=1)
+def tile_pockets() -> dict[str, tuple[Polygon, ...]]:
+    """Five ink-shaped plate pockets (0.25 mm/side clearance) with counter islands."""
+    return {
+        row: tuple(_buffered_pocket(tile.footprint) for tile in tiles)
+        for row, tiles in letter_tiles().items()
+    }
+
+
+@lru_cache(maxsize=1)
+def contour_grooves() -> dict[str, tuple[Polygon, ...]]:
+    """Engraved contour-line cutters on the plate, one per tile."""
+    out: dict[str, tuple[Polygon, ...]] = {}
+    for row, tiles in letter_tiles().items():
+        bands: list[Polygon] = []
+        for tile in tiles:
+            buffered = tile.footprint.buffer(
+                params.CONTOUR_OFFSET, quad_segs=params.CONTOUR_QUAD_SEGS
+            )
+            filled_parts = [Polygon(p.exterior) for p in _polygons(buffered)]
+            if not filled_parts:
+                continue
+            filled = unary_union(filled_parts)
+            band = filled.boundary.buffer(
+                params.CONTOUR_GROOVE_W / 2.0,
+                quad_segs=params.CONTOUR_QUAD_SEGS,
+            )
+            bands.extend(_polygons(band))
+        out[row] = tuple(bands)
+    return out
+
+
+def _tile_shape_layout(tile: LetterTile) -> b.Shape:
+    """Ink-only tile solid in layout XY: 0.6 hidden seat + 0.8 visible relief."""
+    body = extrude_geom(tile.ink, params.TILE_T, z0=0.0)
+    if tile.bridge is not None:
+        bridge_solid = extrude_geom(tile.bridge, params.BRIDGE_T, z0=0.0)
+        body = body.fuse(bridge_solid).clean()
+    hole_face = Point(*tile.key_xy).buffer(
+        params.KEY_HOLE_D / 2.0, quad_segs=params.TILE_QUAD_SEGS
+    )
+    hole = extrude_geom(hole_face, params.KEY_HOLE_DEPTH, z0=0.0)
+    return (body - hole).clean()
+
+
+def _seat_tile_shape(shape: b.Shape) -> b.Shape:
+    """Map tile layout coordinates (z = thickness) into seated plate frame."""
+    return (
+        shape.rotate(b.Axis.X, 90)
+        .moved(b.Location((0, -params.PLATE_T / 2.0 + params.TILE_BACKING_T, 0)))
+        .rotate(b.Axis.X, -params.PLAQUE_LEAN_DEG)
+    )
+
+
+def _cut_front_geometry(plate: b.Shape, geom, depth: float) -> b.Shape:
+    """Cut a shallow recess into the plate front face (depth in mm)."""
+    t = params.PLATE_T
+    for face in faces_from_geom(geom):
+        cutter = b.extrude(face, amount=depth + 0.2, dir=(0, 0, 1))
+        cutter = cutter.rotate(b.Axis.X, 90).moved(
+            b.Location((0, -t / 2.0 + depth, 0))
+        )
+        plate = plate - cutter
+    return plate
+
+
+def _add_key_bosses(plate: b.Shape) -> b.Shape:
+    """Fuse hidden alignment bosses onto the pocket floors."""
+    t = params.PLATE_T
+    floor_y = -t / 2.0 + params.TILE_POCKET_DEPTH
+    embed = 0.2
+    for tiles in letter_tiles().values():
+        for tile in tiles:
+            circle = Point(*tile.key_xy).buffer(
+                params.KEY_BOSS_D / 2.0, quad_segs=params.TILE_QUAD_SEGS
+            )
+            boss = extrude_geom(circle, params.KEY_BOSS_H + embed, z0=0.0)
+            boss = boss.rotate(b.Axis.X, 90).moved(
+                b.Location((0, floor_y + embed, 0))
+            )
+            plate = plate + boss
+    return plate
 
 
 def build_plate_local() -> b.Part:
@@ -142,7 +309,9 @@ def build_plate_local() -> b.Part:
     inner_w = w - 2 * params.BORDER_W
     inner_h = h - 2 * params.BORDER_W
     # Build the frame as a 2D difference to avoid face-orientation pitfalls.
-    frame_geom = Polygon(rounded_rect_points(w, h, params.PLATE_CORNER_R, 0.0, h / 2.0)).difference(
+    frame_geom = Polygon(
+        rounded_rect_points(w, h, params.PLATE_CORNER_R, 0.0, h / 2.0)
+    ).difference(
         Polygon(
             rounded_rect_points(
                 inner_w,
@@ -165,18 +334,17 @@ def build_plate_local() -> b.Part:
         rim = rim + s
     rim = rim.rotate(b.Axis.X, 90).moved(b.Location((0, -t / 2.0, 0)))
 
-    # Shallow registration pockets cut into the front face only.
+    # Ink-only letter pockets, engraved contour lines, then keyed floor bosses.
     plate = slab
-    for geom in letter_pockets().values():
-        for face in faces_from_geom(geom):
-            cutter = b.extrude(
-                face, amount=params.POCKET_DEPTH + 0.2, dir=(0, 0, 1)
-            )
-            cutter = cutter.rotate(b.Axis.X, 90).moved(
-                b.Location((0, -t / 2.0 + params.POCKET_DEPTH, 0))
-            )
-            plate = plate - cutter
-    return plate + rim
+    for pockets in tile_pockets().values():
+        for geom in pockets:
+            plate = _cut_front_geometry(plate, geom, params.TILE_POCKET_DEPTH)
+    for bands in contour_grooves().values():
+        for geom in bands:
+            plate = _cut_front_geometry(plate, geom, params.CONTOUR_GROOVE_D)
+    plate = plate + rim
+    plate = _add_key_bosses(plate)
+    return plate
 
 
 def build_plate_seated() -> b.Part:
@@ -190,74 +358,35 @@ def build_plate_print() -> b.Part:
     return to_bed(s, center_xy=True)
 
 
-def build_letters_print() -> dict[str, b.Compound]:
-    """Letter strips flat on the bed (z 0..LETTER_T), layout matching the plate."""
-    return _letters_bed(z0=0.0)
-
-
-def build_letters_on_carrier() -> dict[str, b.Compound]:
-    """Letters sitting on the PLA carrier (z BACKER_T..BACKER_T+LETTER_T)."""
-    return _letters_bed(z0=params.BACKER_T)
-
-
-def _letters_bed(z0: float) -> dict[str, b.Compound]:
-    out = {}
-    for key in ("title", "name"):
-        geoms = _letters_extruded(key, z0)
-        geoms = geoms.moved(b.Location((0, -params.PLATE_H / 2.0, 0)))
-        out[key] = geoms
-    return out
-
-
-def carrier_polygons() -> dict[str, Polygon]:
-    """Rounded rectangular PLA carrier films in plate-layout XY (same frame as text_layout).
-
-    This is a full 0.4 mm backing sheet, not a ring frame: the letters sit
-    directly on it across the whole row, with BACKER_MARGIN free frame around
-    the ink for lifting, airbrushing and peeling.
-    """
-    layout = text_layout()
-    out = {}
-    for key in ("title", "name"):
-        minx, miny, maxx, maxy = layout[key].bounds
-        cx, cy = (minx + maxx) / 2.0, (miny + maxy) / 2.0
-        w = maxx - minx + 2 * params.BACKER_MARGIN
-        h = maxy - miny + 2 * params.BACKER_MARGIN
-        out[key] = Polygon(
-            rounded_rect_points(
-                w, h, params.BACKER_CORNER_R, cx=cx, cy=cy
+def tile_piece_shapes_print() -> dict[str, list[b.Shape]]:
+    """Per-tile solids on the print bed (layout XY, y shifted to centre)."""
+    return {
+        row: [
+            _tile_shape_layout(tile).moved(
+                b.Location((0, -params.PLATE_H / 2.0, 0))
             )
+            for tile in tiles
+        ]
+        for row, tiles in letter_tiles().items()
+    }
+
+
+def build_tiles_print() -> dict[str, b.Compound]:
+    """All letter tiles of a row as one compound on the bed."""
+    return {
+        row: b.Compound(children=shapes)
+        for row, shapes in tile_piece_shapes_print().items()
+    }
+
+
+def build_tiles_seated() -> dict[str, b.Compound]:
+    """Letter tiles dropped into the plate pockets (assembly reference/preview)."""
+    return {
+        row: b.Compound(
+            children=[_seat_tile_shape(_tile_shape_layout(tile)) for tile in tiles]
         )
-    return out
-
-
-def build_carriers_print() -> dict[str, b.Part]:
-    """Thin rectangular PLA backing films under the letters (z 0..BACKER_T)."""
-    out = {}
-    for key, poly in carrier_polygons().items():
-        face = polygon_face(poly).moved(
-            b.Location((0, -params.PLATE_H / 2.0, 0))
-        )
-        out[key] = b.extrude(face, amount=params.BACKER_T, dir=(0, 0, 1))
-    return out
-
-
-def build_letters_seated() -> dict[str, b.Compound]:
-    """Glue-on letters seated in the registration pockets (assembly reference / preview)."""
-    out = {}
-    for key in ("title", "name"):
-        part = _letters_extruded(key, 0.0)
-        part = (
-            part.rotate(b.Axis.X, 90)
-            .moved(
-                b.Location(
-                    (0, -params.PLATE_T / 2.0 + params.POCKET_DEPTH, 0)
-                )
-            )
-            .rotate(b.Axis.X, -params.PLAQUE_LEAN_DEG)
-        )
-        out[key] = part
-    return out
+        for row, tiles in letter_tiles().items()
+    }
 
 
 def build_hub_seated(

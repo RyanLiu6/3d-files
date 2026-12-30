@@ -1,23 +1,161 @@
 # Motor Nuclear Baiqi — Nameplate Test Plug & Ratcheted Wing Support Plan
 
-Status: **V1 nameplate — cleaned pockets + 5-plate 3MF with an all-parts plate**
-(`projects/motor_nuclear/baiqi/nameplate/`, 467/467 checks;
-Bambu Studio CLI sliced both PETG & ABS, all 5 plates).
+Status: **V1 nameplate — plate with engraved contour + ink pockets and keyed
+one-way ink-only letter tiles + 5-plate 3MF with an all-parts plate**
+(`projects/motor_nuclear/baiqi/nameplate/`, 427/427 checks;
+single-filament PETG & ABS projects; supports off).
 Wing-top attach still locked to clip/fork around the stock barrel (v7).
 Repository layout (2026-12-27): generic helpers moved to `src/printkit/`;
 Baiqi code/docs live under `projects/motor_nuclear/baiqi/{nameplate,stand}/`.
 Printer: Bambu Lab X2D, default 0.4 mm nozzle, Textured PEI Plate; **PETG**
 (primary — Bambu PETG Matte White) and **ABS** (alternative only if PETG is
-not good — Bambu ABS White); **PLA carrier** on the auxiliary nozzle. No PLA
-structural version. **No calipers available** — peg fit selected via printed
-gauge in each material. Printed design is **white on white**; preview
-renders use gold plate + metallic red letters. Design stays **V1** across
-updates; published changes are recorded in
+not good — Bambu ABS White), **single material only** (no PLA carrier, no
+auxiliary nozzle). **No calipers available** — peg fit selected via printed
+gauge in each material. Printed design is **white**, painted with an airbrush
+after printing; preview renders use gold plate + metallic red letters. Design
+stays **V1** across updates; published changes are recorded in
 [`CHANGELOG.md`](../../../CHANGELOG.md).
 
 Date: 2026-12-27
 
-## V1 design notes — pocket cleanup + all-parts plate
+## V1 revision — keyed ink-only tiles + contour engraved on the plate
+
+Airbrushing a single-colour letter tile with a fused contour halo forced
+masking of counters and halos. The contour now lives on the plate and the
+tiles are ink-only silhouettes with hidden one-way keys.
+
+- **Ink-only keyed tiles:** each tile is the glyph ink extruded to 1.4 mm:
+  0.6 mm hidden seat/glue base (`TILE_BACKING_T`) inside the plate pocket +
+  0.8 mm visible relief (`LETTER_RELIEF`). Five tiles: title `天暴星` = 3
+  (`天`, `暴`, `星`), name `白起` = 2 (`白` + one `起`). `走`+`己` in `起` are
+  joined by a hidden bottom bridge (`BRIDGE_W = 0.8`, `BRIDGE_T = 0.4`,
+  `BRIDGE_OVERLAP = 0.3`) ending 0.2 mm below the plate face when seated.
+  Footprints: title 52.42 × 15.0 × 1.4 mm, name 33.31 × 15.02 × 1.4 mm.
+- **Counters through the tiles:** title keeps 7, name keeps 2. Plate pockets
+  fill small counter holes (`POCKET_MIN_ISLAND_D = 1.0`; title counters would
+  leave 0.15–0.74 mm islands); `白` keeps its 2 large islands flush with the
+  plate face. Counters show plate colour; no masking.
+- **Plate pockets & contour:** five 0.6 mm deep ink pockets (`TILE_CLEARANCE
+  = 0.25` per side; max deviation 0.0005 mm; min wall 2.42 mm). Five engraved
+  contour loops in the plate at 0.9 mm offset, 0.4 mm wide × 0.4 mm deep (min
+  pocket wall 0.45 mm; min loop gap 0.72 mm; ≥0.99 mm inside the rim panel).
+  Seated letters remain 0.4 mm proud of the 0.4 mm rim.
+- **One-way hidden key:** each pocket floor has a Ø0.8 × 0.4 mm boss
+  (`KEY_BOSS_D/H`); each tile back has a Ø1.2 × 0.6 mm blind hole
+  (`KEY_HOLE_D/DEPTH`) at an off-centre solid-ink point (≥0.85 mm wall,
+  ≥5.1 mm from bbox centre; 0.2 mm radial clearance). Correct orientation
+  drops flush; flipped/rotated tiles sit 0.4 mm high on the boss. Hole roofs
+  are 1.2 mm internal bridges (3 layers above bed, no supports).
+- **3MF/outputs:** still 5 plates, 8 objects / 14 parts (3 title + 2 name
+  keyed tile parts + plate + hub per layout, duplicated on plate 5);
+  `title.stl`/`name.stl` are multi-solid compounds of ink tiles. Single-
+  filament X2D profiles unchanged; supports off.
+- **Checks/tests:** `checks.py` **427/427** (ink silhouette equality, hidden
+  bridge, 5 pocket clearances/islands, 5 engraved contour bands and margins,
+  hidden key placement/off-centre checks, plate/tile solid+air probes for
+  pockets/grooves/bosses/through-counters/key roofs, support-off aggregate
+  overhang audit with key-hole bridges allowed, 0.42 mm line-width
+  legibility, multipart 3MF mesh/volume/relative-layout checks, single
+  filament). `pytest` 37 passed. Not re-sliced in Bambu Studio here (CLI not
+  installed); profile layout matches a known-good local X2D project.
+
+## Previous V1 revision (superseded) — contour backing tiles + matching contour slots
+
+The rectangular row tiles were replaced with **contour tiles** so the backing
+halo follows each glyph outline instead of forming a rectangular panel, and
+the plate slots were enlarged to the matching contour + clearance.
+
+- **Contour tiles:** each connected glyph contour is buffered outward by
+  `TILE_BORDER = 0.8 mm` (round joins, `TILE_QUAD_SEGS = 16`) and interior
+  rings filled, then a 0.6 mm backing (`TILE_BACKING_T`) + 0.8 mm letter
+  relief (`LETTER_RELIEF`) = **1.4 mm total** is fused same-material. Number
+  of physical pieces: **title 天暴星 = 3** contour tiles; **name 白起 = 2**
+  (`白` + one merged `起`; `走`+`己` are 0.516 mm apart and merge at 0.8 mm).
+  Footprint extents unchanged: 54.0 × 16.6 mm title, 34.9 × 16.6 mm name.
+  Counter backing stays solid under the ink (blind 0.8 mm recesses, no
+  through-hole islands).
+- **Plate contour slots:** five **0.6 mm deep** contour slots cut into the
+  plate front face = each tile buffered by `TILE_CLEARANCE = 0.25 mm`
+  per side (0.50 mm across); backing top is **flush with the plate face** and
+  letters stand 0.4 mm proud of the 0.4 mm rim. Minimum slot-to-slot plate
+  wall **0.824 mm**; slots stay ≥1.04 mm inside the rim panel.
+- **3MF/outputs:** still 5 plates, **8 objects / 14 parts** (plate + 3 title
+  tile parts + 2 name tile parts + hub, duplicated on plate 5); each contour
+  tile is a separate multipart component grouped in `title_tile` /
+  `name_tile`. `title.stl`/`name.stl` are multi-solid compounds (3 / 2
+  solids). 5 plates, single-filament X2D profiles.
+- **Checks/tests:** `checks.py` **414/414** (contour halo symmetric diff,
+  3/2 piece counts, 5 slot clearances/depth/separations/rim margins, halo and
+  blind-counter solid probes, multipart 3MF mesh/volume + relative-layout
+  checks, support-off and aggregate overhang audit, 0.42 mm line-width
+  legibility, single filament). pytest 37 passed (multi-part 3MF part names,
+  STL extents and blind-counter probes). Revision not re-sliced in Bambu
+  Studio (CLI not installed here); profile layout matches a known-good local
+  X2D project.
+
+## Previous V1 revision (superseded) — permanent rectangular backing tiles
+
+The separate letters + breakaway frame/gate approach was dropped before the
+next print: gates/nubs still needed clipping and cleanup around the painted
+edges, and loose letters complicated airbrush two-tone work. The rectangular
+tile design kept the single-material benefit and removed every loose/gated
+letter; it was then superseded by the contour tile revision above.
+
+- **Monolithic letter tiles:** each row is a **one-piece tile** =
+  0.6 mm backing plate (`TILE_BACKING_T`, 3 layers) + 0.8 mm letter relief
+  (`LETTER_RELIEF`, 4 layers) = **1.4 mm total** (`TILE_T`), all same-material
+  fused (hidden 0.2 mm overlap). Backing is a full rounded rectangle with a
+  **0.8 mm border** (`TILE_BORDER`, corner R 0.8) around the ink bounds:
+  title tile **54.0 × 16.6 × 1.4 mm**, name tile **34.9 × 16.6 × 1.4 mm**.
+  No gates, no nubs, no separate letters, no `起` bridge needed (the backing
+  plate holds `走`+`己` permanently).
+- **Plate recesses:** two rounded-rectangle **0.6 mm deep** tile recesses in
+  the plate front face with **0.25 mm per-side clearance** (`TILE_CLEARANCE`,
+  0.50 mm across); backing thickness equals recess depth, so the backing top
+  sits **flush with the plate face** and the 0.8 mm letters stand 0.8 mm above
+  the face = **0.4 mm proud of the 0.4 mm rim** (same exterior height as
+  before). Recess wall between rows 0.89 mm; ≥1.0 mm inside the rim panel.
+- **Counters:** letter counters are now **blind 0.8 mm recesses** down to the
+  backing top (no through-holes / fragile islands). Backing stays intact
+  under every glyph.
+- **3MF/outputs:** still 5 plates, **8 objects / 8 parts**, single-filament;
+  objects/plates renamed `title_tile` / `name_tile` (`Title tile`,
+  `Name tile`); `title.stl`/`name.stl` are now the full tiles (extent 54.0 ×
+  16.6 × 1.4 / 34.9 × 16.6 × 1.4). No carrier/frame files.
+- **Checks/tests:** `checks.py` **343/343** (tile solids/backing border/
+  clearance/recess depth/plate wall & rim margin, blind-counter probes,
+  tile-plate/hub interference, single-filament 3MF). `pytest` updated for
+  tile extents, object names and blind-counter STL ray probes.
+- **Airbrush/assembly:** documented in `nameplate/README.md` — paint plate
+  and tiles separately; one colour per tile (border becomes a neat inlaid
+  edge) or mask/hand-brush the raised letters for two-tone; glue backing
+  bottom into the recess with 2-part epoxy or CA gel. Revision was not
+  re-sliced in Bambu Studio (CLI not installed here); single-filament profile
+  layout matches a known-good local X2D project.
+
+## Earlier V1 revision (superseded) — single-material breakaway frames (after failed PETG/PLA print)
+
+The earlier V1 print failed: PETG letters were printed on a 0.4 mm PLA carrier
+film (auxiliary nozzle) and produced spaghetti. Root cause: PETG does not
+bond to PLA, and the mixed-material film has no reliable interface. The PLA
+carrier was removed; the intermediate fallback was same-material breakaway
+frames with gates, now replaced by the backing tiles above.
+
+- **Single material only:** no PLA filament, no second nozzle, no carrier
+  film. Both `nameplate_print.3mf` profiles are single-filament X2D profiles
+  (`Bambu PETG Matte` or `Bambu ABS`, white), prime tower off.
+- **Breakaway letter frames (superseded):** each row was one connected solid
+  of letters + open ring + six 0.8 mm gates; gates had to be clipped and
+  sanded before painting. That step and the fragile loose letters are gone in
+  the tile design.
+- **3MF simplified:** 5 plates, **8 objects / 8 parts**, every part on
+  extruder 1, no per-plate filament map metadata. Carrier STLs deleted.
+  Project profile arrays trimmed to the single-filament X2D layout (6 variant
+  rows, one filament slot, flush matrix 2, no PLA values).
+- **Checks/tests at that revision:** `checks.py` **349/349**; pytest updated
+  for single-material 3MF.
+
+## Previous V1 design notes (superseded) — pocket cleanup + all-parts plate
 
 1. **Pocket cleanup:** interior pocket islands narrower than
    `POCKET_MIN_ISLAND_WIDTH = 1.0 mm` are filled into the pocket cut. Title
@@ -745,43 +883,44 @@ tight/loose differ by ~0.25 mm on the Ø 7 joint (Ø 7.04 peg in Ø 7.08 socket 
 
 ## Part 1 — Nameplate test plug (implemented, V1)
 
-Realised in `projects/motor_nuclear/baiqi/nameplate/` — see
-**V1 design notes** above for the current dimensions, material profiles and
-assembly notes. Summary:
+Realised in `projects/motor_nuclear/baiqi/nameplate/` — see the
+single-material revision above and `nameplate/README.md` for the current
+dimensions, material profiles and assembly notes. Summary:
 
 - **Body = two glued pieces**: `plate.stl` (60×40×3.6; 3.2 slab + 0.4 rim;
-  0.4 mm registration pockets on front face, 0.30 mm clearance) + `plug_hub.stl`
+  five 0.6 mm ink pockets with 0.25 mm/side clearance, 0.4 mm engraved
+  contour, and hidden key bosses) + `plug_hub.stl`
   (trimmed flange 24×12×2.4, gusset fin, chamfered collar Ø7.1×2.6, split peg
   Ø6.8 default; peg-up print on a flat 24×2.49 mm foot with brim). No supports.
 - **Material sets**: `dist/PETG/` (primary, Bambu PETG Matte White) and
   `dist/ABS/` (alternative, Bambu ABS White, only if PETG is not good), each
-  with 8 STLs + STEPs + previews; per-material peg Ø via `PETG_PEG_D` /
+  with 6 STLs + STEPs + previews; per-material peg Ø via `PETG_PEG_D` /
   `ABS_PEG_D` (both 6.8 default) selected from gauges printed in the same
-  material. Sacrificial **PLA carrier** is slot 2 in the 3MF (Bambu PLA Basic
-  on auxiliary nozzle). No PLA structural version.
-- **Text parts**: `title.stl` (`天暴星`, 13.0 mm, counters <1.1 mm filled) and
-  `name.stl` (`白起`, 15.0 mm, two large counters kept), **1.2 mm thick**,
-  print flat as 6 separate pieces; in the 3MF they print on **0.4 mm PLA
-  carriers** (title 53.1×19.0, name 39.3×21.0; 3 mm frame). Paint on the
-  carrier, peel carrier, drop letters into the 0.4 mm pockets (0.4 mm proud of
-  rim). `letter_placement_guide.svg` updated with pockets.
+  material. **Single material only** (no PLA carrier, no auxiliary nozzle).
+- **Text parts**: `title.stl` (`天暴星`, 15.0 mm, 7 through-counters) is a
+  52.42×15.0×1.4 mm footprint of **3 keyed ink solids** (0.6 hidden seat +
+  0.8 relief); `name.stl` (`白起`, 15.0 mm, two open counters, `起` includes
+  a hidden bottom bridge) is a 33.31×15.02×1.4 mm footprint of **2 keyed ink
+  solids**. Drop the five tiles onto their pocket-floor key bosses in the
+  five 0.6 mm deep ink pockets (0.25 mm/side clearance; offset 0.9 mm
+  engraved contour line on the plate; letters 0.4 mm proud of rim), glue
+  flat seat down. `letter_placement_guide.svg` shows contour, pockets, tiles
+  and hidden key holes.
 - **3MF**: `dist/<PETG|ABS>/nameplate_print.3mf` — Bambu Studio project 3MF
-  with **5 plates, 8 objects / 18 parts**, 2 filaments mapped to X2D main +
-  auxiliary extruders; embedded complete X2D 0.4 / 0.20 mm Standard profiles
-  with PETG/ABS + PLA Basic; per-object overrides plate 3/20 %, rows 3/100 %,
-  hub 4/100 % with material brims (PETG 5/4/6, ABS 6/5/10); plates 1–4 are
-  separate parts and plate 5 duplicates all four on one bed (`All parts (one
-  plate)`, print either 1–4 or 5); plus `preview_plates.png`. Real Bambu
-  Studio CLI sliced all 5 plates with no path conflicts.
+  with **5 plates, 8 objects / 14 parts**, single-filament X2D profile
+  (PETG or ABS, white, prime tower off); per-object overrides plate 3/20 %,
+  rows 3/100 %, hub 4/100 % with material brims (PETG 5/4/6, ABS 6/5/10);
+  plates 1–4 are separate groups and plate 5 duplicates all four object
+  groups on one bed (`All parts (one plate)`, print either 1–4 or 5); plus
+  `preview_plates.png`.
 - **Font**: Hiragino Sans GB W6 via fontTools/skia-pathops (Noto Sans SC can
   be swapped in `params.FONT_CANDIDATES`). Title strokes ≥0.8 mm; name strokes
   ≥0.8 mm.
 - **Deliverables in `dist/`**: `dist/<PETG|ABS>/peg_gauge.stl` (145×22×13.1;
   labels 54–72 + 68S/70S), `test_plate.stl`, `plug_hub.stl`, `plate.stl`,
-  `title.stl`, `name.stl`, `title_carrier.stl`, `name_carrier.stl`,
-  `nameplate_print.3mf` (5-plate 2-filament Bambu project),
-  `letter_placement_guide.svg`, `preview_plates.png`, seated STEPs and
-  previews; `checks.py` = 480/480.
+  `title.stl`, `name.stl`, `nameplate_print.3mf` (5-plate single-filament
+  Bambu project), `letter_placement_guide.svg`, `preview_plates.png`, seated
+  STEPs and previews; `checks.py` = **427/427**.
 
 ## Measurement without calipers
 
@@ -904,15 +1043,18 @@ Resolved:
 Open (defaults in parentheses — proceed unless user objects):
 1. ~~Glue pockets on the plate~~ — **2026-12-26**: pockets removed per
    user; flat plate face + separate glue-on letters. **Re-resolved
-   2026-12-27:** rough registration pockets restored at 0.4 mm depth and
-   0.30 mm radial clearance per the V1 requirements.
+   2026-12-27:** five ink pockets restored in the plate front face (0.6 mm
+   deep, 0.25 mm/side clearance) for the keyed ink-only tiles; contour is an
+   engraved plate groove; hidden key bosses provide one-way fitting.
 2. Ratchet: toothed pawl detents tool-free (default) vs friction + thumb
    screws.
 3. Two arms, one per wing (default) vs single arm + diagonal brace.
 4. Clip retention: snap fingers (default) vs snap + M3 clamp screw.
-5. Plate colour scheme: **design is white on white** (both plate and letters
-   use the white main filament); **preview renders/thumbnails show a gold
-   nameplate + metallic red letters** for display only.
+5. Plate colour scheme: **single-material white print** (plate with engraved
+   contour and all five keyed ink tiles use the same main filament); colours
+   come from an airbrush after printing — plate and contour one base colour,
+   tiles one accent colour, zero masking. **Preview renders/thumbnails show a
+   gold nameplate + metallic red letters** for display only.
 
 ## Next steps
 
@@ -929,23 +1071,25 @@ Open (defaults in parentheses — proceed unless user objects):
    flush, centred) → plug into base; confirm fit, collar seating and whether
    `PLAQUE_LEAN_DEG = 15` looks right.
 3. **PETG V1 final parts**: load Bambu PETG Matte White in the X2D main nozzle
-   and PLA in the auxiliary nozzle; open `dist/PETG/nameplate_print.3mf`
-   (5 plates, 8 objects / 18 parts, 2-filament presets + brims 5/4/6 embedded;
-   print either plates 1–4 or plate 5, not both) → print plate 1 base,
-   plates 2/3 letter rows on PLA carriers, plate 4 hub (or plate 5 all at
-   once) →
-   paint plate and letter sheets separately while letters stay on the PLA
-   carrier → dry, peel PLA backing off letter backs → drop letters into
-   0.4 mm registration pockets and glue (CA gel/epoxy) → glue hub to plate
-   back → verify in real base. **If the PETG version is good, do not print
-   ABS.** Full settings in
-   `projects/motor_nuclear/baiqi/nameplate/README.md`.
-4. **ABS alternative (only if PETG is not good)**: same V1 workflow from
-   `dist/ABS/` (Bambu ABS White main, PLA carrier auxiliary); print gauge
+   only (leave the auxiliary nozzle unused); open
+   `dist/PETG/nameplate_print.3mf` (5 plates, 8 objects / 14 parts,
+   single-filament preset + brims 5/4/6 embedded; print either plates 1–4 or
+   plate 5, not both) → print plate 1 base, plates 2/3 keyed ink tiles (3 + 2
+   pieces), plate 4 hub (or plate 5 all at once) → paint plate (including
+   engraved contour and pocket floors) one base colour and each tile one
+   accent colour (primer + thin coats; keep pocket floors and tile backs
+   bare) → dry → drop each tile onto its off-centre key boss in its matching
+   0.6 mm ink pocket (0.25 mm/side clearance; only one orientation seats
+   flush) and glue seat down (2-part epoxy or CA gel) → glue hub to plate back
+   → verify in real base.
+   **If the PETG version is good, do not print ABS.** Full settings and
+   painting workflow in `projects/motor_nuclear/baiqi/nameplate/README.md`.
+4. **ABS alternative (only if PETG is not good)**: same single-material V1
+   workflow from `dist/ABS/` (Bambu ABS White main nozzle only); print gauge
    only if needed, set `ABS_PEG_D`, rebuild; open
-   `dist/ABS/nameplate_print.3mf` (5 plates, preset + brims 6/5/10 embedded;
-   print either plates 1–4 or plate 5) → paint on
-   carriers → peel → glue into pockets.
+   `dist/ABS/nameplate_print.3mf` (5 plates, single-filament preset + brims
+   6/5/10 embedded; print either plates 1–4 or plate 5) → paint plate and
+   keyed ink tiles separately → glue each tile onto its matching key boss.
 5. Attach mode confirmed (B, clip around stock barrel). Need one close-up of
    the shoulder barrel with scale (ruler/known object) to set `BARREL_D`,
    `BARREL_LEN`, tang clearance; start modeling with parametric defaults and

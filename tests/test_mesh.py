@@ -49,6 +49,20 @@ def test_tessellate_box_signed_volume():
     assert signed_volume == pytest.approx(24.0)
 
 
+def test_tessellate_welds_face_local_vertices_into_manifold():
+    box = b.Solid.make_box(2, 3, 4)
+    V, T = mesh.tessellate(box)
+    assert len(V) == 8
+    assert len(T) == 12
+    edges: dict[tuple[int, int], int] = {}
+    for a, b_, c_ in T:
+        for u, v in ((a, b_), (b_, c_), (c_, a)):
+            key = (min(u, v), max(u, v))
+            edges[key] = edges.get(key, 0) + 1
+    assert len(edges) == 18
+    assert set(edges.values()) == {2}
+
+
 def test_scene_triangles_subdivides_and_shades():
     box = b.Solid.make_box(2, 3, 4)
     scenes = mesh.scene_triangles([(box, (0.5, 0.5, 0.5))], max_edge=1.5)
